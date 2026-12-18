@@ -5,22 +5,12 @@
 #include <veer_core/error_code.h>
 #include <veer_core/utils.h>
 
-#include <vql/db.h>
+#include <spiel/table.h>
 
 #include <flat_map>
 
 namespace ve
 {
-DERIVE_PROP(button_state_flags_p, PROPERTY_ROOT(size_t));
-
-DERIVE_PROP(time_p, PROPERTY_ROOT(time_point));
-DERIVE_PROP(last_pressed_p, time_p);
-DERIVE_PROP(last_released_p, time_p);
-
-DERIVE_PROP(duration_p, PROPERTY_ROOT(float));
-DERIVE_PROP(hold_duration_p, duration_p);
-DERIVE_PROP(double_press_duration_p, duration_p);
-
 enum button_state
 {
     e_just_pressed,
@@ -29,15 +19,15 @@ enum button_state
     e_is_pressed,
 };
 
-using buttons = TABLE(
-    COLUMN_IMPL_AS(button_state_flags_p, uint8_t),
-    COLUMN_IMPL(last_pressed_p),
-    COLUMN_IMPL(last_released_p),
-    COLUMN_IMPL(hold_duration_p),
-    COLUMN_IMPL(double_press_duration_p)
-);
-
-using input_db = vql::database<buttons>;
+struct [[=spl::pluralise]] button
+{
+    [[=spl::rename("flags")]]
+    uint8_t state_flags;
+    time_point last_pressed;
+    time_point last_released;
+    float hold_duration;
+    float double_press_duration;
+};
 
 keycode SDL_keycode_to_veer_keycode(size_t);
 mouse_button SDL_mouse_button_to_veer_mouse_button(size_t);
@@ -49,14 +39,16 @@ public:
     ~input_manager() = default;
 
     error_code init();
+    
+    size_t get_or_insert_in_keycode_map(keycode);
 
-    bool quit{};
-    std::flat_map<keycode, buttons::index> keycode_map;
-
+    std::flat_map<keycode, size_t> keycode_map;
+    
     glm::vec2 mouse_rel;
     glm::vec2 mouse_abs;
-
-    buttons::index get_or_insert_in_keycode_map(keycode);
+    bool quit{};
+    
+    spl::table<button> buttons{20};
 
     _VEER_SINGLETON(input_manager);
 };

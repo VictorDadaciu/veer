@@ -8,13 +8,13 @@ target_include_directories(
     unit_tests
     PRIVATE
         ../extern/cppunit
-        ../extern/vql
+        ../extern/spiel
 )
 
 target_link_libraries(
     unit_tests
     PRIVATE
-        vql
+        spiel
         veer
 )
 

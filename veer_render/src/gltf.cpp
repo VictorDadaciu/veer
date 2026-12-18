@@ -10,7 +10,7 @@
 #include <veer_core/file.h>
 #include <veer_core/log.h>
 
-#include <vql/utils.h>
+#include <spiel/utils.h>
 
 namespace ve
 {
@@ -43,7 +43,7 @@ size_t gltf_model_wrapper::get_buffer_and_update_buffers_if_needed(ve::mesh& new
         .offset = m_total_size,
         .size = exact_byte_length
     });
-    m_total_size += vql::next_multiple_of_cache_line_size(exact_byte_length);
+    m_total_size += spl::next_multiple_of_power_of_2(exact_byte_length);
     return m_buffer_indices_map.insert({buffer_index, m_buffer_indices_map.size()}).first->second;
 }
 

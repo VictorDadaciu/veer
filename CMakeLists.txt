@@ -64,7 +64,7 @@ if (${VEER_INSTALL})
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/veerConfig.cmake"
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/veer/cmake
     )
-    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/extern/vql/vql
+    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/extern/spiel/spiel
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/veer/extern
     )
     install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/extern/glm/glm
@@ -94,7 +94,8 @@ if (${VEER_IS_TOP_LEVEL})
     add_dependencies(veer_forced_install ${VEER_COMPONENTS})
 endif()
 
-option(VEER_TESTS "Build tests" ON)
+add_subdirectory(tests/arena)
+option(VEER_TESTS "Build tests" OFF)
 if (${VEER_TESTS})
     message("Configuring veer tests...")
     add_subdirectory(tests)

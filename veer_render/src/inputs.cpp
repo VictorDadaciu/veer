@@ -14,35 +14,37 @@ namespace
 using namespace ve;
 using namespace ve::inputs;
 
-buttons::index key_index(keycode code)
+size_t key_index(keycode code)
 {
     assert(code != keycode::unknown);
     return input_manager::get().get_or_insert_in_keycode_map(code);
 }
 
-buttons::index mouse_button_index(mouse_button button)
+size_t mouse_button_index(mouse_button button)
 {
     assert(button != mouse_button::unknown);
-    return buttons::index(static_cast<size_t>(button));
+    return static_cast<size_t>(button);
 }
 
-void process_button_down_event(buttons::index i)
+void process_button_down_event(size_t i)
 {
-    uint8_t& state_flags = input_db::cell<button_state_flags_p>(i);
+    auto& views = input_manager::get().buttons.views;
+    uint8_t& state_flags = views.flags[i];
     state_flags = bits::set(state_flags, e_is_pressed);
     state_flags = bits::set(state_flags, e_just_pressed);
     auto now = time::now();
-    if (time::duration(input_db::cell<last_pressed_p>(i), now) <= input_db::cell<double_press_duration_p>(i))
+    if (time::duration(views.last_presseds[i], now) <= views.double_press_durations[i])
         state_flags = bits::set(state_flags, e_just_double_pressed);
-    input_db::cell<last_pressed_p>(i) = now;
+    views.last_presseds[i] = now;
 }
 
-void process_button_up_event(buttons::index i)
+void process_button_up_event(size_t i)
 {
-    uint8_t& state_flags = input_db::cell<button_state_flags_p>(i);
+    auto& views = input_manager::get().buttons.views;
+    uint8_t& state_flags = views.flags[i];
     state_flags = bits::unset(state_flags, e_is_pressed);
     state_flags = bits::set(state_flags, e_just_released);
-    input_db::cell<last_released_p>(i) = time::now();
+    views.last_releaseds[i] = time::now();
 }
 
 void process_key_down_event(const SDL_KeyboardEvent& e)
@@ -88,14 +90,12 @@ void process_mouse_motion_event(const SDL_MouseMotionEvent& e)
 
 void clear_temp_events()
 {
-    input_db::iterate<SELECT(button_state_flags_p), FROM()>(
-        [](const auto&, auto& flags)
-        {
-            constexpr static uint8_t reset_flags = ~bits::mask<uint8_t>(e_is_pressed);
-            flags &= reset_flags;
-        }
-    );
-    input_manager::get().mouse_rel = glm::vec2();
+    static constexpr uint8_t reset_flags = ~bits::mask<uint8_t>(e_is_pressed);
+
+    auto& ipm = input_manager::get();
+    for (uint8_t& flag : ipm.buttons.views.flags)
+        flag &= reset_flags;
+    ipm.mouse_rel = glm::vec2();
 }
 }
 
@@ -144,102 +144,122 @@ bool quit() noexcept
 
 bool just_pressed(keycode code) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(key_index(code)), e_just_pressed);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[key_index(code)], e_just_pressed);
 }
 
 bool just_double_pressed(keycode code) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(key_index(code)), e_just_double_pressed);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[key_index(code)], e_just_double_pressed);
 }
 
 bool is_pressed(keycode code) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(key_index(code)), e_is_pressed);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[key_index(code)], e_is_pressed);
 }
 
 bool just_released(keycode code) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(key_index(code)), e_just_released);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[key_index(code)], e_just_released);
 }
 
 time_point last_pressed(keycode code) noexcept
 {
-    return input_db::cell<last_pressed_p>(key_index(code));
+    const auto& views = input_manager::get().buttons.views;
+    return views.last_presseds[key_index(code)];
 }
 
 time_point last_released(keycode code) noexcept
 {
-    return input_db::cell<last_released_p>(key_index(code));
+    const auto& views = input_manager::get().buttons.views;
+    return views.last_releaseds[key_index(code)];
 }
 
 float hold_duration(keycode code) noexcept
 {
-    return input_db::cell<hold_duration_p>(key_index(code));
+    const auto& views = input_manager::get().buttons.views;
+    return views.hold_durations[key_index(code)];
 }
 
 void set_hold_duration(keycode code, float duration) noexcept
 {
-    input_db::cell<hold_duration_p>(key_index(code)) = std::max(duration, 0.f);
+    auto& views = input_manager::get().buttons.views;
+    views.hold_durations[key_index(code)] = std::max(duration, 0.f);
 }
 
 float double_press_duration(keycode code) noexcept
 {
-    return input_db::cell<double_press_duration_p>(key_index(code));
+    const auto& views = input_manager::get().buttons.views;
+    return views.double_press_durations[key_index(code)];
 }
 
 void set_double_press_duration(keycode code, float duration) noexcept
 {
-    input_db::cell<double_press_duration_p>(key_index(code)) = std::max(duration, 0.f);
+    auto& views = input_manager::get().buttons.views;
+    views.double_press_durations[key_index(code)] = std::max(duration, 0.f);
 }
 
 bool just_pressed(mouse_button button) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(mouse_button_index(button)), e_just_pressed);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[mouse_button_index(button)], e_just_pressed);
 }
 
 bool just_double_pressed(mouse_button button) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(mouse_button_index(button)), e_just_double_pressed);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[mouse_button_index(button)], e_just_double_pressed);
 }
 
 bool is_pressed(mouse_button button) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(mouse_button_index(button)), e_is_pressed);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[mouse_button_index(button)], e_is_pressed);
 }
 
 bool just_released(mouse_button button) noexcept
 {
-    return bits::get(input_db::cell<button_state_flags_p>(mouse_button_index(button)), e_just_released);
+    const auto& flags = input_manager::get().buttons.views.flags;
+    return bits::get(flags[mouse_button_index(button)], e_just_released);
 }
 
 time_point last_pressed(mouse_button button) noexcept
 {
-    return input_db::cell<last_pressed_p>(mouse_button_index(button));
+    const auto& views = input_manager::get().buttons.views;
+    return views.last_presseds[mouse_button_index(button)];
 }
 
 time_point last_released(mouse_button button) noexcept
 {
-    return input_db::cell<last_released_p>(mouse_button_index(button));
+    const auto& views = input_manager::get().buttons.views;
+    return views.last_releaseds[mouse_button_index(button)];
 }
 
 float hold_duration(mouse_button button) noexcept
 {
-    return input_db::cell<hold_duration_p>(mouse_button_index(button));
+    const auto& views = input_manager::get().buttons.views;
+    return views.hold_durations[mouse_button_index(button)];
 }
 
 void set_hold_duration(mouse_button button, float duration) noexcept
 {
-    input_db::cell<hold_duration_p>(mouse_button_index(button)) = std::max(duration, 0.f);
+    const auto& views = input_manager::get().buttons.views;
+    views.hold_durations[mouse_button_index(button)] = std::max(duration, 0.f);
 }
 
 float double_press_duration(mouse_button button) noexcept
 {
-    return input_db::cell<double_press_duration_p>(mouse_button_index(button));
+    const auto& views = input_manager::get().buttons.views;
+    return views.double_press_durations[mouse_button_index(button)];
 }
 
 void set_double_press_duration(mouse_button button, float duration) noexcept
 {
-    input_db::cell<double_press_duration_p>(mouse_button_index(button)) = std::max(duration, 0.f);
+    const auto& views = input_manager::get().buttons.views;
+    views.double_press_durations[mouse_button_index(button)] = std::max(duration, 0.f);
 }
 
 const glm::vec2& mouse_rel() noexcept
@@ -263,18 +283,21 @@ namespace ve
 error_code input_manager::init()
 {
     // for mouse buttons
-    buttons::row row{};
-    row.cell<hold_duration_p>() = 0.4f;
-    row.cell<double_press_duration_p>() = 0.25f;
-    input_db::append(3zu, row);
+    buttons.append(3zu, {
+        .state_flags = 0,
+        .last_pressed = {},
+        .last_released = {},
+        .hold_duration = 0.4f,
+        .double_press_duration = 0.25f,
+    });
     return error_code::success;
 }
 
-buttons::index input_manager::get_or_insert_in_keycode_map(keycode code)
+size_t input_manager::get_or_insert_in_keycode_map(keycode code)
 {
     auto it = keycode_map.find(code);
     if (it == keycode_map.end())
-        return keycode_map[code] = input_db::push_back<buttons>();
+        return keycode_map[code] = buttons.push_back();
     else
         return it->second;
 }

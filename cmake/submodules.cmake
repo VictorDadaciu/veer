@@ -55,5 +55,4 @@ add_subdirectory(extern/ktx/lib ktx EXCLUDE_FROM_ALL)
 add_subdirectory(extern/vma EXCLUDE_FROM_ALL)
 add_subdirectory(extern/tinygltf EXCLUDE_FROM_ALL)
 
-set(VQL_TESTS OFF)
-add_subdirectory(extern/vql EXCLUDE_FROM_ALL)
+add_subdirectory(extern/spiel EXCLUDE_FROM_ALL)

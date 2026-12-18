@@ -66,7 +66,7 @@ target_include_directories(veer_render
     PRIVATE
         ../extern
         ../extern/vma/include
-        ../extern/vql
+        ../extern/spiel
 )
 
 target_link_libraries(
