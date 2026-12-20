@@ -15,7 +15,5 @@ struct texture : public vk_sampled_image
 {
     error_code init();
     using vk_sampled_image::destroy;
-
-    vk_weak_ptr<VkDescriptorSet> descriptor{};
 };
 }

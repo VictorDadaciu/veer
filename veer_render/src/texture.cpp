@@ -35,8 +35,6 @@ error_code texture::init()
     if (LEGACY_FAILED(vkCreateSampler(vk_context::get().device, &sampler_create_info, nullptr, sampler.write())))
         return error(error_code::initialization, "Failed to create texture sampler");
 
-    SAFE_CALL_HANDLE_EXPECTED(descriptor, vk_context::get().desc_pool.allocate_descriptor_set(vk_context::get().layout));
-
     VkDescriptorImageInfo desc_image_info{
         .sampler = sampler,
         .imageView = view,
@@ -44,7 +42,7 @@ error_code texture::init()
     };
     VkWriteDescriptorSet write_desc_set{
         .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-        .dstSet = descriptor,
+        .dstSet = vk_context::get().texture_array_desc_set,
         .dstBinding = 0,
         .descriptorCount = 1,
         .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 

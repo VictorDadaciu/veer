@@ -22,7 +22,7 @@ error_code vk_command_pool::init(VkCommandPoolCreateFlags flags)
     return error_code::success;
 }
 
-std::expected<vk_weak_ptr<VkCommandBuffer>, error_code> vk_command_pool::allocate_cmd_buffer(bool is_primary) const
+expect<vk_weak_ptr<VkCommandBuffer>> vk_command_pool::allocate_cmd_buffer(bool is_primary) const
 {
     VkCommandBufferAllocateInfo command_buffer_allocate_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
@@ -38,7 +38,7 @@ std::expected<vk_weak_ptr<VkCommandBuffer>, error_code> vk_command_pool::allocat
     return cmd_buf;
 }
 
-std::expected<std::vector<vk_weak_ptr<VkCommandBuffer>>, error_code> vk_command_pool::allocate_cmd_buffers(uint32_t n, bool is_primary) const
+expect<std::vector<vk_weak_ptr<VkCommandBuffer>>> vk_command_pool::allocate_cmd_buffers(uint32_t n, bool is_primary) const
 {
     assert(n > 0);
     VkCommandBufferAllocateInfo command_buffer_allocate_info{
@@ -83,14 +83,11 @@ void vk_command_buffer::set_viewport_and_scissor(const VkViewport& vp, const VkR
     vkCmdSetScissor(vk, 0, 1, &scissor);
 }
 
-void vk_command_buffer::bind_pipeline(const vk_weak_ptr<VkPipeline> pipeline)
+void vk_command_buffer::bind_pipeline(const vk_pipeline& pipeline)
 {
     vkCmdBindPipeline(vk, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-}
-
-void vk_command_buffer::bind_texture(const texture& tex, const vk_weak_ptr<VkPipelineLayout> layout)
-{
-    vkCmdBindDescriptorSets(vk, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, tex.descriptor.read(), 0, nullptr);
+    const auto& ctx = vk_context::get();
+    vkCmdBindDescriptorSets(vk, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.layout, 0, 1, ctx.texture_array_desc_set.read(), 0, nullptr);
 }
 
 error_code vk_command_buffer::push_constants(const vk_weak_ptr<VkPipelineLayout> layout, VkShaderStageFlags stages, const void* data, size_t size, size_t offset)
@@ -101,32 +98,34 @@ error_code vk_command_buffer::push_constants(const vk_weak_ptr<VkPipelineLayout>
     return error_code::success;
 }
 
-void vk_command_buffer::draw_mesh(const mesh& m, size_t instances)
+void vk_command_buffer::bind_mesh(const mesh& m)
 {
-    if (instances == 0zu)
+    auto& primitive = m.primitives[0];
+    std::vector<VkBuffer> buffers(primitive.vertex_attribute_views.size(), m);
+    std::vector<VkDeviceSize> offsets {
+        primitive.vertex_attribute_views.at(POSITION_ATTRIBUTE_NAME).byte_offset,
+        primitive.vertex_attribute_views.at(NORMAL_ATTRIBUTE_NAME).byte_offset,
+        primitive.vertex_attribute_views.at(TEXCOORD_0_ATTRIBUTE_NAME).byte_offset
+    };
+    vkCmdBindVertexBuffers(vk, 0, 3, buffers.data(), offsets.data());
+    if (primitive.is_indexed())
     {
-        warn("0 instances of a mesh requested, defaulting to 1");
-        instances = 1zu;
+        auto& index_view = primitive.index_attribute_view;
+        vkCmdBindIndexBuffer(vk, m, index_view.byte_offset, index_view.comp.index_type());
     }
-    for (auto& primitive : m.primitives)
+}
+
+void vk_command_buffer::draw_mesh(const mesh& m, size_t instance_id)
+{
+    const auto& primitive = m.primitives[0];
+    if (primitive.is_indexed())
     {
-        std::vector<VkBuffer> buffers(primitive.vertex_attribute_views.size(), m);
-        std::vector<VkDeviceSize> offsets {
-            primitive.vertex_attribute_views.at(POSITION_ATTRIBUTE_NAME).byte_offset,
-            primitive.vertex_attribute_views.at(NORMAL_ATTRIBUTE_NAME).byte_offset,
-            primitive.vertex_attribute_views.at(TEXCOORD_0_ATTRIBUTE_NAME).byte_offset
-        };
-        vkCmdBindVertexBuffers(vk, 0, 3, buffers.data(), offsets.data());
-        if (primitive.is_indexed())
-        {
-            auto& index_view = primitive.index_attribute_view;
-            vkCmdBindIndexBuffer(vk, m, index_view.byte_offset, index_view.comp.index_type());
-            vkCmdDrawIndexed(vk, index_view.element_count, instances, 0, 0, 0);
-        }
-        else
-        {
-            vkCmdDraw(vk, primitive.vertex_count, instances, 0, 0);
-        }
+        auto& index_view = primitive.index_attribute_view;
+        vkCmdDrawIndexed(vk, index_view.element_count, 1, 0, 0, instance_id);
+    }
+    else
+    {
+        vkCmdDraw(vk, primitive.vertex_count, 1, 0, instance_id);
     }
 }
 

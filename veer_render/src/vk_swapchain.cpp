@@ -126,10 +126,9 @@ error_code vk_swapchain::init(const window* win)
     return error_code::success;
 }
 
-vk_swapchain_link& vk_swapchain::acquire_next(const vk_semaphore& semaphore)
+void vk_swapchain::acquire_next(const vk_semaphore& semaphore)
 {
     vkAcquireNextImageKHR(vk_context::get().device, vk, std::numeric_limits<size_t>::max(), semaphore, nullptr, &current_image_index);
-    return current_link();
 }
 
 void vk_swapchain::destroy()

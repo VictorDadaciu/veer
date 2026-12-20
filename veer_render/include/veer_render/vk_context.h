@@ -57,8 +57,8 @@ struct vk_descriptor_pool : public vk_unique_ptr<VkDescriptorPool>
 {
     error_code init(size_t=1);
 
-    [[nodiscard]] std::expected<vk_weak_ptr<VkDescriptorSet>, error_code> allocate_descriptor_set(vk_weak_ptr<VkDescriptorSetLayout>);
-    [[nodiscard]] std::expected<std::vector<vk_weak_ptr<VkDescriptorSet>>, error_code> allocate_descriptor_sets(vk_weak_ptr<VkDescriptorSetLayout>, size_t=1);
+    [[nodiscard]] expect<vk_weak_ptr<VkDescriptorSet>> allocate_descriptor_set(vk_weak_ptr<VkDescriptorSetLayout>);
+    [[nodiscard]] expect<std::vector<vk_weak_ptr<VkDescriptorSet>>> allocate_descriptor_sets(vk_weak_ptr<VkDescriptorSetLayout>, size_t=1);
 };
 
 struct vk_frame_context
@@ -99,8 +99,9 @@ struct vk_context
     vk_device device{};
     vk_queue queue{};
     vk_allocator allocator{};
-    vk_descriptor_set_layout layout{};
     vk_descriptor_pool desc_pool{};
+    vk_descriptor_set_layout texture_array_desc_set_layout{};
+    vk_weak_ptr<VkDescriptorSet> texture_array_desc_set{};
     std::array<vk_frame_context, vk::frames_in_flight> frames{};
     uint8_t gpu_index{};
     uint8_t current_frame_index{};

@@ -25,25 +25,10 @@ error_code vk_shader_module::init(const std::string& code)
     return error_code::success;
 }
 
-error_code pipeline_frame_data::init()
-{
-    SAFE_JUST_INIT(globals, 1);
-    SAFE_JUST_INIT(model);
-    return error_code::success;
-}
-
-void pipeline_frame_data::destroy()
-{
-    model.destroy();
-    globals.destroy();
-}
-
 error_code vk_pipeline::init(const std::string& code)
 {
     vk_shader_module SAFE_INIT(module, code);
     SAFE_CALL(init(module));
-    for (auto& frame : frames)
-        SAFE_JUST_INIT(frame);
     return error_code::success;
 }
 
@@ -52,14 +37,14 @@ error_code vk_pipeline::init(const vk_shader_module& module)
     VkPushConstantRange ranges[] = {
         {
             .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-            .size = 2 * sizeof(VkDeviceAddress)
+            .size = 3 * sizeof(VkDeviceAddress)
         }
     };
 
     VkPipelineLayoutCreateInfo pipeline_layout_create_info{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
         .setLayoutCount = 1,
-        .pSetLayouts = vk_context::get().layout.read(),
+        .pSetLayouts = vk_context::get().texture_array_desc_set_layout.read(),
         .pushConstantRangeCount = 1,
         .pPushConstantRanges = ranges
     };
@@ -197,13 +182,9 @@ error_code vk_pipeline::init(const vk_shader_module& module)
     return error_code::success;
 }
 
-pipeline_frame_data& vk_pipeline::current_frame() noexcept
+void vk_pipeline::destroy()
 {
-    return frames[vk_context::get().current_frame_index];
-}
-
-const pipeline_frame_data& vk_pipeline::current_frame() const noexcept
-{
-    return frames[vk_context::get().current_frame_index];
+    layout.destroy();
+    vk_unique_ptr<VkPipeline>::destroy();
 }
 }

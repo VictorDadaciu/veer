@@ -32,46 +32,49 @@ inline constexpr bool failed(error_code code)
 {
     return code != error_code::success;
 }
+
+template <typename T>
+using expect = std::expected<T, error_code>;
 }
 
 #define VEER_LEGACY_FAILED(call) call != 0
 
-#define VEER_SAFE_CALL(call)            \
-{                                       \
-    ve::error_code res = call;          \
-    if (res != ve::error_code::success) \
-        return res;                     \
+#define VEER_SAFE_CALL(call)                   \
+{                                              \
+    ve::error_code res = call;                 \
+    if (res != ve::error_code::success)        \
+        return res;                            \
 }
 
-#define VEER_SAFE_CALL_EXPECTED(ret, call) ret; \
-{                                               \
-    auto res = call;                            \
-    if (!res)                       \
-        return std::unexpected(res.error());    \
-    ret = *res;                                 \
+#define VEER_SAFE_CALL_EXPECTED(ret, call) ret;        \
+{                                                      \
+    auto res = call;                                   \
+    if (!res)                                          \
+        return std::unexpected(res.error());           \
+    ret = *res;                                        \
 }
 
-#define VEER_SAFE_CALL_RETURN_EXPECTED(call)    \
-{                                               \
-    ve::error_code res = call;                  \
-    if (res != ve::error_code::success)         \
-        return std::unexpected(res);            \
-}
-
-#define VEER_SAFE_CALL_HANDLE_EXPECTED(ret, call)   \
+#define VEER_SAFE_CALL_RETURN_EXPECTED(call)        \
 {                                                   \
-    auto res = call;                                \
-    if (!res)                           \
-        return res.error();                         \
-    ret = *res;                                     \
+    ve::error_code res = call;                      \
+    if (res != ve::error_code::success)             \
+        return std::unexpected(res);                \
 }
 
-#define VEER_SAFE_CALL_HANDLE_EXPECTED_MOVE(ret, call)  \
-{                                                       \
-    auto res = call;                                    \
-    if (!res)                               \
-        return res.error();                             \
-    ret = std::move(*res);                              \
+#define VEER_SAFE_CALL_HANDLE_EXPECTED(ret, call)        \
+{                                                        \
+    auto res = call;                                     \
+    if (!res)                                            \
+        return res.error();                              \
+    ret = *res;                                          \
+}
+
+#define VEER_SAFE_CALL_HANDLE_EXPECTED_MOVE(ret, call)        \
+{                                                             \
+    auto res = call;                                          \
+    if (!res)                                                 \
+        return res.error();                                   \
+    ret = std::move(*res);                                    \
 }
 
 #define VEER_SAFE_CALL_HANDLE_EXPECTED_NEW(ret, call) ret; VEER_SAFE_CALL_HANDLE_EXPECTED(ret, call);

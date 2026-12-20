@@ -6,6 +6,7 @@ set(VEER_RENDER_SOURCES
     src/graphics.cpp
     src/inputs.cpp
     src/mesh.cpp
+    src/render_data.cpp
     src/shader.cpp
     src/staging_buffer.cpp
     src/texture.cpp
@@ -27,6 +28,7 @@ set(VEER_RENDER_HEADERS
     include/veer_render/camera.h
     include/veer_render/graphics.h
     include/veer_render/mesh.h
+    include/veer_render/render_data.h
     include/veer_render/shader.h
     include/veer_render/staging_buffer.h
     include/veer_render/texture.h

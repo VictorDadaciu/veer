@@ -7,7 +7,7 @@
 
 namespace ve::shader
 {
-[[nodiscard]] std::expected<size_t, error_code> load(const std::string&);
+[[nodiscard]] expect<size_t> load(const std::string&);
 [[nodiscard]] vk_pipeline& get(size_t);
 
 void destroy_all();

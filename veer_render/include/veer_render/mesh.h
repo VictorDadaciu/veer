@@ -75,7 +75,13 @@ struct attribute_view
     mesh_component_metadata comp{};
 };
 
-struct mesh;
+// struct material
+// {
+//     uint32_t shader{};
+//     uint32_t tex{};
+// };
+
+class mesh;
 struct mesh_primitive
 {
     VEER_DECLARE_NO_COPY(mesh_primitive);
@@ -88,6 +94,7 @@ struct mesh_primitive
 
     std::unordered_map<std::string, attribute_view> vertex_attribute_views{};
     attribute_view index_attribute_view{};
+    // material mat{};
     size_t vertex_count{};
     size_t parent_index{};
     render_mode mode;

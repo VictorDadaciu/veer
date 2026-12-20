@@ -3,7 +3,6 @@
 #include "staging_buffer.h"
 #include "shader.h"
 #include "vk_context.h"
-#include "vk_utils.h"
 #include "window.h"
 
 #include "internal/asset_manager.h"
@@ -23,20 +22,26 @@ error_code init()
         return error(error_code::initialization, "Failed to initialize SDL3");
     
     SAFE_JUST_INIT(vk_context::get());
+    SAFE_JUST_INIT(render_data::get());
     SAFE_JUST_INIT(asset_manager::get());
     SAFE_JUST_INIT(staging_buffer::get(), 1024);
     SAFE_JUST_INIT(input_manager::get());
     return error_code::success;
 }
 
-std::expected<vk_command_buffer, error_code> begin_draw(window& win)
+expect<vk_command_buffer> prepare_next_frame(window& win)
 {
     vk_frame_context& frame = vk_context::get().current_frame();
 
     frame.render_start_fence.wait();
     frame.render_start_fence.reset();
 
-    auto& link = win.swapchain.acquire_next(frame.image_acquired_semaphore);
+    win.swapchain.acquire_next(frame.image_acquired_semaphore);
+
+    render_data::get().reset();
+    // TODO: separate here
+
+    auto& link = win.swapchain.current_link();
     auto& cb = frame.command_buffer;
     SAFE_CALL_RETURN_EXPECTED(cb.reset());
     SAFE_CALL_RETURN_EXPECTED(cb.begin());
@@ -214,9 +219,18 @@ void destroy()
     staging_buffer::get().destroy();
     trace("Destroying all assets...");
     assets::unload_all();
+    trace("Destroying render data...");
+    render_data::get().destroy();
     trace("Destroying vulkan context...");
     vk_context::get().destroy();
     trace("Quitting SDL3...");
     SDL_Quit();
+}
+
+// TODO: make sure to handle order correctly
+void update_camera(const glm::mat4& proj, const glm::mat4& view)
+{
+    render_data::get().add_mat(proj);
+    render_data::get().add_mat(view);
 }
 }

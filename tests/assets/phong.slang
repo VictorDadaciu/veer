@@ -9,14 +9,8 @@ Sampler2D textures[];
 
 struct CameraData
 {
-    float4x4 projection;
+    float4x4 proj;
     float4x4 view;
-};
-
-struct ModelData
-{
-    float4x4 transform;
-    uint texIndex;
 };
 
 struct VSOutput
@@ -30,17 +24,20 @@ struct VSOutput
 };
 
 [shader("vertex")]
-VSOutput main(VSInput input, uniform CameraData *cameraData, uniform ModelData *modelData)
+VSOutput main(VSInput input, uniform CameraData *cam, uniform float4x4 *model, uniform uint *texID)
 {
     VSOutput output;
-    output.Normal = mul(((float3x3)mul(cameraData->view, modelData.transform)), input.Normal);
+    output.Normal = mul(((float3x3)mul(cam->view, *model)), input.Normal);
     output.UV = input.UV;
-    float4 fragPos = mul(mul(cameraData->view, modelData.transform), float4(input.Pos, 1.0));
-    output.Pos = mul(cameraData->projection, fragPos);
+    float4 fragPos = mul(mul(cam->view, *model), float4(input.Pos, 1.0));
+    output.Pos = mul(cam->proj, fragPos);
+
     // Calculate view vectors required for lighting
-    float4 lightPos = mul(cameraData->view, float4(10.0, 10.0, 10.0, 1.0));
+    float4 lightPos = mul(cam->view, float4(10.0, 10.0, 10.0, 1.0));
     output.LightVec = (lightPos - fragPos).xyz;
     output.ViewVec = -fragPos.xyz;
+
+    output.TexIndex = *texID;
     return output;
 }
 

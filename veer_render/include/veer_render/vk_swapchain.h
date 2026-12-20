@@ -30,7 +30,7 @@ struct vk_swapchain : public vk_unique_ptr<VkSwapchainKHR>
     error_code init(const window* win);
     void destroy();
 
-    vk_swapchain_link& acquire_next(const vk_semaphore&);
+    void acquire_next(const vk_semaphore&);
     vk_swapchain_link& current_link() noexcept
     {
         assert(current_image_index < links.size());

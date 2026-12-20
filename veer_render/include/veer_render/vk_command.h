@@ -2,6 +2,7 @@
 
 #include "mesh.h"
 #include "texture.h"
+#include "vk_pipeline.h"
 #include "vk_sync.h"
 #include "vk_ptr.h"
 
@@ -33,8 +34,7 @@ struct vk_command_buffer : public vk_weak_ptr<VkCommandBuffer>
     void begin_render(const VkRenderingInfo&);
     void set_viewport_and_scissor(const VkViewport&, const VkRect2D&);
 
-    void bind_pipeline(const vk_weak_ptr<VkPipeline>);
-    void bind_texture(const texture&, const vk_weak_ptr<VkPipelineLayout>);
+    void bind_pipeline(const vk_pipeline&);
 
     error_code push_constants(const vk_weak_ptr<VkPipelineLayout>, VkShaderStageFlags, const void*, size_t, size_t=0zu);
 
@@ -45,7 +45,8 @@ struct vk_command_buffer : public vk_weak_ptr<VkCommandBuffer>
         push_constants(layout, stages, data, sizeof(data_t), offset);
     }
 
-    void draw_mesh(const mesh&, size_t=1);
+    void bind_mesh(const mesh&);
+    void draw_mesh(const mesh&, size_t=0zu);
 
     void end_render();
 
@@ -61,8 +62,8 @@ struct vk_command_pool : public vk_unique_ptr<VkCommandPool>
     error_code init(VkCommandPoolCreateFlags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
 
     [[nodiscard]]
-    std::expected<vk_weak_ptr<VkCommandBuffer>, error_code> allocate_cmd_buffer(bool is_primary=true) const;
+    expect<vk_weak_ptr<VkCommandBuffer>> allocate_cmd_buffer(bool is_primary=true) const;
     [[nodiscard]]
-    std::expected<std::vector<vk_weak_ptr<VkCommandBuffer>>, error_code> allocate_cmd_buffers(uint32_t, bool is_primary=true) const;
+    expect<std::vector<vk_weak_ptr<VkCommandBuffer>>> allocate_cmd_buffers(uint32_t, bool is_primary=true) const;
 };
 }

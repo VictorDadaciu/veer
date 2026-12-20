@@ -53,7 +53,7 @@ error_code init_slang()
     return error_code::success;
 }
 
-std::expected<std::string, error_code> load_slang_shader(const std::string& path)
+expect<std::string> load_slang_shader(const std::string& path)
 {
     if (!slang_global_session) SAFE_CALL_RETURN_EXPECTED(init_slang());
 
@@ -82,7 +82,7 @@ std::expected<std::string, error_code> load_slang_shader(const std::string& path
     return std::string(reinterpret_cast<const char*>(spirv->getBufferPointer()), spirv->getBufferSize());
 }
 
-std::expected<size_t, error_code> create_pipeline(const std::string& code)
+expect<size_t> create_pipeline(const std::string& code)
 {
     vk_pipeline pipeline{};
     SAFE_CALL_RETURN_EXPECTED(pipeline.init(code));
@@ -91,13 +91,13 @@ std::expected<size_t, error_code> create_pipeline(const std::string& code)
     return ret;
 }
 
-std::expected<size_t, error_code> create_pipeline_from_source(const std::string& path)
+expect<size_t> create_pipeline_from_source(const std::string& path)
 {
     std::string SAFE_CALL_EXPECTED(code, load_slang_shader(path));
     return create_pipeline(code);
 }
 
-std::expected<size_t, error_code> create_pipeline_from_binary(const std::string& path)
+expect<size_t> create_pipeline_from_binary(const std::string& path)
 {
     std::string SAFE_CALL_EXPECTED(code, file::read_entire_file(path));
     return create_pipeline(code);
@@ -106,7 +106,7 @@ std::expected<size_t, error_code> create_pipeline_from_binary(const std::string&
 
 namespace ve::shader
 {
-std::expected<size_t, error_code> load(const std::string& path)
+expect<size_t> load(const std::string& path)
 {
     if (!file::exists(path))
         return std::unexpected(error(error_code::file_not_exists, "Shader file \"{}\" doesn't exist", path));

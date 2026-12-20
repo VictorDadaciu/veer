@@ -24,7 +24,7 @@ struct asset_load_metadata
     asset_type type = asset_type::unknown;
 };
 
-using asset_load_return_t = std::expected<std::vector<asset_load_metadata>, error_code>;
+using asset_load_return_t = expect<std::vector<asset_load_metadata>>;
 }
 
 namespace ve::assets

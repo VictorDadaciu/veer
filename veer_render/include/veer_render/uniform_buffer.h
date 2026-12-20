@@ -11,15 +11,26 @@
 #include <vk_mem_alloc.h>
 
 #include <cassert>
+#include <type_traits>
 
 namespace ve
 {
-template<typename resource_t>
+template<typename T>
+concept Trivial =
+    std::is_trivially_default_constructible_v<T> &&
+    std::is_trivially_copy_constructible_v<T> &&
+    std::is_trivially_move_constructible_v<T> &&
+    std::is_trivially_destructible_v<T>;
+
+template<Trivial T>
 struct uniform_buffer : public persistently_mapped_buffer
 {
-    error_code init(size_t count=1024)
+    error_code init(size_t capacity=1024)
     {
-        size = sizeof(resource_t) * count;
+        m_capacity = capacity;
+
+        m_data = std::move(std::make_unique<T[]>(m_capacity));
+        size = sizeof(T) * m_capacity;
         VkBufferCreateInfo buffer_create_info{
             .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
             .size = size,
@@ -32,41 +43,52 @@ struct uniform_buffer : public persistently_mapped_buffer
             .usage = VMA_MEMORY_USAGE_AUTO
         };
         VmaAllocationInfo alloc_info{};
-        if (LEGACY_FAILED(vmaCreateBuffer(vk_context::get().allocator,&buffer_create_info, &buffer_alloc_create_info, &vk, alloc.write(), &alloc_info)))
-            return error(error_code::allocation, "Failed to reallocate staging buffer");
+        if (LEGACY_FAILED(vmaCreateBuffer(vk_context::get().allocator, &buffer_create_info, &buffer_alloc_create_info, &vk, alloc.write(), &alloc_info)))
+            return error(error_code::allocation, "Failed to allocate uniform buffer");
         mapped = reinterpret_cast<std::byte*>(alloc_info.pMappedData);
 
         VkBufferDeviceAddressInfo ubo_bda_info{
             .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
             .buffer = *this
         };
-        address = vkGetBufferDeviceAddress(vk_context::get().device, &ubo_bda_info);
+        m_address = vkGetBufferDeviceAddress(vk_context::get().device, &ubo_bda_info);
         return error_code::success;
     }
 
-    void resize(size_t n)
-    {
-        data.resize(n);
-    }
+    size_t count() const noexcept { return m_count; }
+    size_t capacity() const noexcept { return m_capacity; }
 
-    resource_t& operator[](size_t i)
+    void clear() noexcept
     {
-        assert(i < data.size());
-        return data[i];
+        m_count = 0zu;
     }
 
     void commit()
     {
-        memcpy(mapped, data.data(), data.size() * sizeof(resource_t));
+        memcpy(mapped, m_data.get(), m_count * sizeof(T));
+    }
+
+    [[nodiscard]]
+    VkDeviceAddress push_back(const T& value)
+    {
+        assert(m_count < m_capacity);
+        m_data[m_count] = value;
+        return m_address + m_count++ * sizeof(T);
     }
 
     void destroy()
     {
-        data.clear();
+        clear();
+        m_capacity = 0zu;
         persistently_mapped_buffer::destroy();
     }
 
-    std::vector<resource_t> data{};
-    VkDeviceAddress address{};
+    VkDeviceAddress address() const noexcept { return m_address; }
+
+private:
+    std::unique_ptr<T[]> m_data{};
+    VkDeviceAddress m_address{};
+    size_t m_count{};
+    size_t m_capacity{};
 };
 }

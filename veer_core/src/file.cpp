@@ -72,7 +72,7 @@ std::string extension(const std::string& path) noexcept
     return std::filesystem::path(path).extension();
 }
 
-std::expected<std::string, error_code> read_entire_file(const std::string& path) noexcept
+expect<std::string> read_entire_file(const std::string& path) noexcept
 {
     SAFE_CALL_RETURN_EXPECTED(check_file_boilerplate(path));
     std::ifstream f(path, std::ios::ate | std::ios::binary);

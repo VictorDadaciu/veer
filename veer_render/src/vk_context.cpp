@@ -309,15 +309,15 @@ error_code vk_descriptor_set_layout::init()
     return error_code::success;
 }
 
-error_code vk_descriptor_pool::init(size_t max_sets)
+error_code vk_descriptor_pool::init(size_t max_descriptors)
 {
     VkDescriptorPoolSize pool_size{
         .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .descriptorCount = static_cast<uint32_t>(max_sets) // TODO: is this really correct?
+        .descriptorCount = static_cast<uint32_t>(max_descriptors)
     };
     VkDescriptorPoolCreateInfo desc_pool_create_info{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-        .maxSets = static_cast<uint32_t>(max_sets), // TODO: is this really correct?
+        .maxSets = 1,
         .poolSizeCount = 1,
         .pPoolSizes = &pool_size
     };
@@ -327,7 +327,7 @@ error_code vk_descriptor_pool::init(size_t max_sets)
     return error_code::success;
 }
 
-std::expected<vk_weak_ptr<VkDescriptorSet>, error_code> vk_descriptor_pool::allocate_descriptor_set(vk_weak_ptr<VkDescriptorSetLayout> layout)
+expect<vk_weak_ptr<VkDescriptorSet>> vk_descriptor_pool::allocate_descriptor_set(vk_weak_ptr<VkDescriptorSetLayout> layout)
 {
     uint32_t variable_desc_count = 1;
     VkDescriptorSetVariableDescriptorCountAllocateInfo variable_desc_count_alloc_info{
@@ -348,7 +348,7 @@ std::expected<vk_weak_ptr<VkDescriptorSet>, error_code> vk_descriptor_pool::allo
     return ret;
 }
 
-std::expected<std::vector<vk_weak_ptr<VkDescriptorSet>>, error_code> vk_descriptor_pool::allocate_descriptor_sets(vk_weak_ptr<VkDescriptorSetLayout> layout, size_t n)
+expect<std::vector<vk_weak_ptr<VkDescriptorSet>>> vk_descriptor_pool::allocate_descriptor_sets(vk_weak_ptr<VkDescriptorSetLayout> layout, size_t n)
 {
     std::vector<uint32_t> variable_desc_counts(n, 1);
     VkDescriptorSetVariableDescriptorCountAllocateInfo variable_desc_count_alloc_info{
@@ -392,8 +392,9 @@ error_code vk_context::init()
     SAFE_JUST_INIT(queue);
     SAFE_JUST_INIT(device);
     SAFE_JUST_INIT(allocator);
-    SAFE_JUST_INIT(layout);
     SAFE_JUST_INIT(desc_pool);
+    SAFE_JUST_INIT(texture_array_desc_set_layout);
+    SAFE_CALL_HANDLE_EXPECTED(texture_array_desc_set, desc_pool.allocate_descriptor_set(texture_array_desc_set_layout));
     for (auto& frame : frames)
         SAFE_JUST_INIT(frame);
     return error_code::success;
@@ -403,8 +404,8 @@ void vk_context::destroy()
 {
     for (auto& frame : frames)
         frame.destroy();
+    texture_array_desc_set_layout.destroy();
     desc_pool.destroy();
-    layout.destroy();
     allocator.destroy();
     device.destroy();
     instance.destroy();
