@@ -108,13 +108,22 @@ void run_gfx()
                     glm::normalize(glm::mat3(cam.right(), cam.up(), cam.forward()) * glm::vec3(x, y, z))
                 );
         }
-        // objects move
-        for (size_t i = 0zu; i != objects.count(); ++i)
+        
+        if (ve::inputs::just_pressed(ve::mouse_button::left))
         {
-            auto now = ve::time::now_in_seconds();
-            objects.views.pos[i].y = std::sin(now + i);
-            objects.views.rots[i].y = 0.25f * now;
+            objects.push_back({
+                .pos = cam.pos + cam.forward() * 5.f,
+                .rot = ve::constants<glm::vec3>::origin,
+                .tex = 1,
+                .mesh = 3,
+                .shader = 1
+            });
         }
+
+        // objects spin
+        float spin_speed = 0.25f * ve::time::dt();
+        for (glm::vec3& rot : objects.views.rots)
+            rot.y += spin_speed;
 
         auto cb = ve::gfx::prepare_next_frame(win);
         if (!cb)
