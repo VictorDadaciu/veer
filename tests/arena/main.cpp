@@ -40,7 +40,7 @@ static spl::table<object> objects;
 void load_shaders()
 {
     auto _ = ve::shader::load(PREFIX "tests/assets/unlit.slang");
-    auto _ = ve::shader::load(PREFIX "tests/assets/phong.slang");
+    auto _ = ve::shader::load(PREFIX "tests/assets/blinn_phong.slang");
 }
 
 uint32_t load_asset(const std::string& path)
@@ -56,31 +56,18 @@ void initialize_objects()
     load_shaders();
     // TODO: export with +z forward
     load_asset(PREFIX "tests/assets/dog.ktx2");
+    load_asset(PREFIX "tests/assets/bowl2.ktx2");
+
     load_asset(PREFIX "tests/assets/cone.glb");
     load_asset(PREFIX "tests/assets/box.glb");
     load_asset(PREFIX "tests/assets/bench.glb");
-    for (int i = 0; i < 15; ++i)
+    load_asset(PREFIX "tests/assets/bowl2.gltf");
+    for (int i = 0; i < 16; ++i)
         objects.push_back({
-            .pos = glm::vec3(5.f * i, 0, 0),
+            .pos = glm::vec3(4 * (i / 4), 0, 4 * (i % 4)),
             .rot = ve::constants<glm::vec3>::origin,
-            .tex = 0,
-            .mesh = 0,
-            .shader = 0
-        });
-    for (size_t i = 0; i < 15; ++i)
-        objects.push_back({
-            .pos = glm::vec3(5.f * i, 0, 5.f),
-            .rot = ve::constants<glm::vec3>::origin,
-            .tex = 0,
-            .mesh = 1,
-            .shader = 0
-        });
-    for (size_t i = 0; i < 15; ++i)
-        objects.push_back({
-            .pos = glm::vec3(5.f * i, 0, 10.f),
-            .rot = ve::constants<glm::vec3>::origin,
-            .tex = 0,
-            .mesh = 2,
+            .tex = 1,
+            .mesh = 3,
             .shader = 1
         });
 }

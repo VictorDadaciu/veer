@@ -27,9 +27,9 @@ struct VSOutput
 VSOutput main(VSInput input, uniform CameraData *cam, uniform float4x4 *model, uniform uint *texID)
 {
     VSOutput output;
-    output.Normal = mul(((float3x3)mul(cam->view, *model)), input.Normal);
+    output.Normal = mul((float3x3)cam->view, mul((float3x3)*model, input.Normal));
     output.UV = input.UV;
-    float4 fragPos = mul(mul(cam->view, *model), float4(input.Pos, 1.0));
+    float4 fragPos = mul(cam->view, mul(*model, float4(input.Pos, 1.0)));
     output.Pos = mul(cam->proj, fragPos);
 
     // Calculate view vectors required for lighting
@@ -53,5 +53,5 @@ float4 main(VSOutput input)
     float specular = float(diffuse > 0.0) * pow(max(dot(N, H), 0.0), 16.0);
     // Sample from texture
     float3 color = textures[NonUniformResourceIndex(input.TexIndex)].Sample(input.UV).rgb;
-    return float4(diffuse * color + specular + 0.05, 1.0);
+    return float4(color * (diffuse + specular + 0.05), 1.0);
 }

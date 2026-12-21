@@ -34,22 +34,6 @@ error_code texture::init()
     };
     if (LEGACY_FAILED(vkCreateSampler(vk_context::get().device, &sampler_create_info, nullptr, sampler.write())))
         return error(error_code::initialization, "Failed to create texture sampler");
-
-    VkDescriptorImageInfo desc_image_info{
-        .sampler = sampler,
-        .imageView = view,
-        .imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
-    };
-    VkWriteDescriptorSet write_desc_set{
-        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-        .dstSet = vk_context::get().texture_array_desc_set,
-        .dstBinding = 0,
-        .descriptorCount = 1,
-        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 
-        .pImageInfo = &desc_image_info
-    };
-    vkUpdateDescriptorSets(vk_context::get().device, 1, &write_desc_set, 0, nullptr);
-
     return error_code::success;
 }
 }

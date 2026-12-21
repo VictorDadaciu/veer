@@ -294,7 +294,7 @@ error_code vk_descriptor_set_layout::init()
     };
     VkDescriptorSetLayoutBinding desc_layout_binding_tex{
         .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .descriptorCount = 1,
+        .descriptorCount = 1024,
         .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
     };
     VkDescriptorSetLayoutCreateInfo desc_layout_tex_create_info{
@@ -329,7 +329,7 @@ error_code vk_descriptor_pool::init(size_t max_descriptors)
 
 expect<vk_weak_ptr<VkDescriptorSet>> vk_descriptor_pool::allocate_descriptor_set(vk_weak_ptr<VkDescriptorSetLayout> layout)
 {
-    uint32_t variable_desc_count = 1;
+    uint32_t variable_desc_count = 1024;
     VkDescriptorSetVariableDescriptorCountAllocateInfo variable_desc_count_alloc_info{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_ALLOCATE_INFO,
         .descriptorSetCount = 1,
@@ -345,6 +345,7 @@ expect<vk_weak_ptr<VkDescriptorSet>> vk_descriptor_pool::allocate_descriptor_set
     vk_weak_ptr<VkDescriptorSet> ret{};
     if (LEGACY_FAILED(vkAllocateDescriptorSets(vk_context::get().device, &tex_desc_set_alloc, ret.write())))
         return std::unexpected(error(error_code::allocation, "Failed to allocate descriptor set"));
+
     return ret;
 }
 
@@ -392,7 +393,7 @@ error_code vk_context::init()
     SAFE_JUST_INIT(queue);
     SAFE_JUST_INIT(device);
     SAFE_JUST_INIT(allocator);
-    SAFE_JUST_INIT(desc_pool);
+    SAFE_JUST_INIT(desc_pool, 1024);
     SAFE_JUST_INIT(texture_array_desc_set_layout);
     SAFE_CALL_HANDLE_EXPECTED(texture_array_desc_set, desc_pool.allocate_descriptor_set(texture_array_desc_set_layout));
     for (auto& frame : frames)

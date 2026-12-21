@@ -71,9 +71,26 @@ asset_load_return_t asset_manager::load_ktx2_file(const std::string& path)
             return std::unexpected(error(error_code::file_read, "Failed to read texture file \"{}\"", path));
         }
 
+        uint32_t index = textures.size() - 1;
+        VkDescriptorImageInfo desc_image_info{
+            .sampler = new_tex.sampler,
+            .imageView = new_tex.view,
+            .imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
+        };
+        VkWriteDescriptorSet write_desc_set{
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .dstSet = vk_context::get().texture_array_desc_set,
+            .dstBinding = 0,
+            .dstArrayElement = index,
+            .descriptorCount = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 
+            .pImageInfo = &desc_image_info
+        };
+        vkUpdateDescriptorSets(vk_context::get().device, 1, &write_desc_set, 0, nullptr);
+
         res.push_back({
             .name = file::stem(path),
-            .index = textures.size() - 1,
+            .index = index,
             .type = asset_type::texture
         });
         info("Successfully loaded texture from \"{}\"", path);

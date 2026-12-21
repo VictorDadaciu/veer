@@ -58,11 +58,11 @@ SYSTEM draw
                 cb.bind_mesh(*last_mesh);
             }
             {
-                // glm::mat4 rot_mat = glm::rotate(ve::constants<glm::mat4>::identity, w.rot.x, ve::constants<glm::vec3>::right) *
-                        // glm::rotate(ve::constants<glm::mat4>::identity, w.rot.y, ve::constants<glm::vec3>::up)*
-                        // glm::rotate(ve::constants<glm::mat4>::identity, w.rot.z, ve::constants<glm::vec3>::forward);
+                glm::mat4 rot_mat = glm::rotate(ve::constants<glm::mat4>::identity, w.rot.x, ve::constants<glm::vec3>::right) *
+                        glm::rotate(ve::constants<glm::mat4>::identity, w.rot.y, ve::constants<glm::vec3>::up)*
+                        glm::rotate(ve::constants<glm::mat4>::identity, w.rot.z, ve::constants<glm::vec3>::forward);
                 glm::mat4 move_mat = glm::translate(ve::constants<glm::mat4>::identity, w.pos);
-                VkDeviceAddress address = data.add_mat(move_mat); // * rot_mat);
+                VkDeviceAddress address = data.add_mat(move_mat * rot_mat);
                 cb.push_constants(last_shader->layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
             }
             {
