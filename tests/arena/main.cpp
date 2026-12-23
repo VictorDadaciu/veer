@@ -8,12 +8,15 @@
 #include <veer_render/mesh.h>
 #include <veer_render/graphics.h>
 #include <veer_render/shader.h>
+#include <veer_render/staging_buffer_async.h>
 #include <veer_render/texture.h>
 #include <veer_render/timing.h>
 #include <veer_render/window.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+
+#include <thread>
 
 #if 0
 #define PREFIX "../../../"
@@ -56,9 +59,10 @@ void initialize_objects()
     load_shaders();
     // TODO: export with +z forward
     load_asset(PREFIX "tests/assets/dog.ktx2");
+    load_asset(PREFIX "tests/assets/cone.glb");
+
     load_asset(PREFIX "tests/assets/bowl2.ktx2");
 
-    load_asset(PREFIX "tests/assets/cone.glb");
     load_asset(PREFIX "tests/assets/box.glb");
     load_asset(PREFIX "tests/assets/bench.glb");
     load_asset(PREFIX "tests/assets/bowl2.gltf");
@@ -133,7 +137,6 @@ void run_gfx()
         }
         ve::gfx::update_camera(cam.proj(), cam.view());
 
-        // draw
         spl::apply<ve::gfx::draw>(objects, *cb);
 
         if (ve::failed(ve::gfx::end_draw(win, *cb)))
@@ -143,6 +146,7 @@ void run_gfx()
         }
 
         ve::gfx::advance_frame();
+        // std::this_thread::sleep_for(std::chrono::seconds(1));
         ++frames;
     }
     ve::trace("# frames: {}", frames);

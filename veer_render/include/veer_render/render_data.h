@@ -1,6 +1,6 @@
 #pragma once
 
-#include "uniform_buffer.h"
+#include "static_storage_buffer.h"
 
 #include <array>
 
@@ -15,8 +15,8 @@ namespace detail
         error_code init(size_t);
         void destroy();
         
-        uniform_buffer<glm::mat4> matrices{};
-        uniform_buffer<uint32_t> tex_indices{};
+        static_storage_buffer<glm::mat4> matrices{};
+        static_storage_buffer<uint32_t> tex_indices{};
     };
 }
 

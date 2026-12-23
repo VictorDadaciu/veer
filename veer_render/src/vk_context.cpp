@@ -238,31 +238,6 @@ error_code vk_device::init()
     return error_code::success;
 }
 
-error_code vk_queue::init()
-{
-    uint32_t queue_family_count{0};
-    vkGetPhysicalDeviceQueueFamilyProperties(vk_context::get().gpu(), &queue_family_count, nullptr);
-    std::vector<VkQueueFamilyProperties> queue_families(queue_family_count);
-    vkGetPhysicalDeviceQueueFamilyProperties(vk_context::get().gpu(), &queue_family_count, queue_families.data());
-
-    bool found = false;
-    for (size_t i = 0; i < queue_families.size(); ++i)
-    {
-        if (queue_families[i].queueFlags & VK_QUEUE_GRAPHICS_BIT &&
-            !LEGACY_FAILED(SDL_Vulkan_GetPresentationSupport(vk_context::get().instance, vk_context::get().gpu(), i)))
-        {
-            family = i;
-            found = true;
-            break;
-        }
-    }
-
-    if (!found)
-        return error(error_code::initialization, "Failed to find appropriate queue on physical device");
-
-    return error_code::success;
-}
-
 error_code vk_allocator::init()
 {
     VmaVulkanFunctions vk_funcs{

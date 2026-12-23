@@ -10,6 +10,9 @@
 
 namespace ve
 {
+struct asset_manager;
+class staging_buffer_async;
+
 enum attribute_type : uint8_t
 {
     e_index,
@@ -113,5 +116,11 @@ public:
     std::vector<mesh_primitive> primitives{};
     std::vector<offset_span> buffer_views{};
     std::string name{};
+
+private:
+    friend asset_manager;
+    friend staging_buffer_async;
+
+    size_t m_index_diff{};
 };
 }

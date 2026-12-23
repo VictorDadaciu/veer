@@ -2,6 +2,7 @@
 
 #include "vk_command.h"
 #include "vk_sync.h"
+#include "vk_queue.h"
 #include "vk_ptr.h"
 
 #include <veer_core/utils.h>
@@ -12,6 +13,7 @@
 
 #include <array>
 #include <cassert>
+#include <mutex>
 #include <unordered_map>
 
 namespace ve
@@ -34,13 +36,6 @@ struct vk_device : public vk_unique_ptr<VkDevice>
     error_code init();
 
     void wait_idle() noexcept { vkDeviceWaitIdle(this->vk); }
-};
-
-struct vk_queue : public vk_weak_ptr<VkQueue>
-{
-    error_code init();
-
-    uint32_t family{};
 };
 
 struct vk_allocator : public vk_unique_ptr<VmaAllocator>

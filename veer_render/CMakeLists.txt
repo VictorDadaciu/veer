@@ -8,7 +8,7 @@ set(VEER_RENDER_SOURCES
     src/mesh.cpp
     src/render_data.cpp
     src/shader.cpp
-    src/staging_buffer.cpp
+    src/staging_buffer_async.cpp
     src/texture.cpp
     src/timing.cpp
     src/vk_command.cpp
@@ -17,6 +17,7 @@ set(VEER_RENDER_SOURCES
     src/vk_swapchain.cpp
     src/vk_sync.cpp
     src/vk_utils.cpp
+    src/vk_queue.cpp
     src/window.cpp
 
     src/gltf.cpp
@@ -30,10 +31,10 @@ set(VEER_RENDER_HEADERS
     include/veer_render/mesh.h
     include/veer_render/render_data.h
     include/veer_render/shader.h
-    include/veer_render/staging_buffer.h
+    include/veer_render/staging_buffer_async.h
     include/veer_render/texture.h
     include/veer_render/timing.h
-    include/veer_render/uniform_buffer.h
+    include/veer_render/static_storage_buffer.h
     include/veer_render/vk_buffer.h
     include/veer_render/vk_command.h
     include/veer_render/vk_context.h
@@ -43,6 +44,7 @@ set(VEER_RENDER_HEADERS
     include/veer_render/vk_sync.h
     include/veer_render/vk_utils.h
     include/veer_render/vk_ptr.h
+    include/veer_render/vk_queue.h
     include/veer_render/window.h
 
     include/internal/asset_manager.h

@@ -1,7 +1,7 @@
 #define TINYGLTF3_IMPLEMENTATION
 #include "internal/gltf.h"
 
-#include "staging_buffer.h"
+#include "staging_buffer_async.h"
 
 #include "internal/asset_manager.h"
 
@@ -39,20 +39,25 @@ size_t gltf_model_wrapper::get_buffer_and_update_buffers_if_needed(ve::mesh& new
         return it->second;
     
     size_t exact_byte_length = this->buffers[buffer_index].byte_length;
+    size_t offset{};
+    {
+        const std::byte* byte_ptr = reinterpret_cast<const std::byte*>(this->buffers[buffer_index].data.data);
+        offset = m_arena.append(byte_ptr, exact_byte_length, 64zu) - m_arena.begin();
+    }
     new_mesh.buffer_views.push_back({
-        .offset = m_total_size,
+        .offset = offset,
         .size = exact_byte_length
     });
-    m_total_size += spl::next_multiple_of_power_of_2(exact_byte_length);
     return m_buffer_indices_map.insert({buffer_index, m_buffer_indices_map.size()}).first->second;
 }
 
 error_code gltf_model_wrapper::allocate_and_copy(ve::mesh& new_mesh)
 {
-    new_mesh.size = m_total_size;
+    size_t total_size = m_arena.size();
+    new_mesh.size = total_size;
     VkBufferCreateInfo buffer_create_info{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-        .size = m_total_size,
+        .size = total_size,
         .usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
     };
     VmaAllocationCreateInfo buffer_alloc_create_info{
@@ -61,23 +66,14 @@ error_code gltf_model_wrapper::allocate_and_copy(ve::mesh& new_mesh)
     if (LEGACY_FAILED(vmaCreateBuffer(vk_context::get().allocator, &buffer_create_info, &buffer_alloc_create_info, new_mesh.write(), new_mesh.allocation().write(), nullptr)))
         return error(error_code::allocation, "Failed to allocate mesh buffer");
 
-    auto& staging = staging_buffer::get();
-    staging.wait_until_finished_transfering();
-    SAFE_CALL(staging.resize_if_needed(m_total_size));
-    for (const auto& index_pairs : m_buffer_indices_map)
-        staging.copy_to_mapped(
-                this->buffers[index_pairs.first].data.data,
-                new_mesh.buffer_views[index_pairs.second].size,
-                new_mesh.buffer_views[index_pairs.second].offset
-            );
-    staging.transfer_to_buffer(new_mesh);
+    staging_buffer_async::get().transfer_to(m_arena.begin(), total_size, new_mesh);
     return error_code::success;
 }
 
 error_code gltf_model_wrapper::initialize_mesh(ve::mesh& new_mesh, size_t mesh_index)
 {
+    m_arena.clear();
     m_buffer_indices_map.clear();
-    m_total_size = 0zu;
 
     const tg3_mesh& mesh_spec = this->meshes[mesh_index];
     new_mesh.name = std::string(mesh_spec.name.data, mesh_spec.name.len);
@@ -91,7 +87,7 @@ error_code gltf_model_wrapper::initialize_mesh(ve::mesh& new_mesh, size_t mesh_i
         for (size_t j = 0; j < primitive_spec.attributes_count; ++j)
         {
             const tg3_str_int_pair& kv = primitive_spec.attributes[j];
-            const tg3_accessor accessor = this->accessors[kv.value];
+            const tg3_accessor& accessor = this->accessors[kv.value];
             const tg3_buffer_view& buffer_view = this->buffer_views[accessor.buffer_view];
 
             size_t buffer_index = get_buffer_and_update_buffers_if_needed(new_mesh, buffer_view.buffer);

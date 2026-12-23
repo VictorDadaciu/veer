@@ -4,6 +4,8 @@
 
 #include <vulkan/vulkan.h>
 
+#include <vector>
+
 namespace ve
 {
 struct image_metadata
@@ -12,18 +14,14 @@ struct image_metadata
     size_t height{};
     size_t size{};
     VkFormat format{};
-    uint8_t mip_levels = 1;
+    std::vector<size_t> mip_offsets = { 0zu };
+
+    uint8_t mip_levels() const noexcept { return static_cast<uint8_t>(mip_offsets.size()); }
 };
 
 struct vk_image : public vk_allocated_ptr<VkImage>
 {
     using vk_allocated_ptr<VkImage>::destroy;
-
-    size_t width() const noexcept { return metadata.width; }
-    size_t height() const noexcept { return metadata.height; }
-    size_t size() const noexcept { return metadata.size; }
-    VkFormat format() const noexcept { return metadata.format; }
-    uint8_t mip_levels() const noexcept { return metadata.mip_levels; }
 
     image_metadata metadata{};
 };

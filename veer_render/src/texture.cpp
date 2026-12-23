@@ -18,7 +18,11 @@ error_code texture::init()
         .image = vk,
         .viewType = VK_IMAGE_VIEW_TYPE_2D,
         .format = metadata.format,
-        .subresourceRange = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .levelCount = metadata.mip_levels, .layerCount = 1 }
+        .subresourceRange = {
+            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .levelCount = metadata.mip_levels(),
+            .layerCount = 1
+        }
     };
     if (LEGACY_FAILED(vkCreateImageView(vk_context::get().device, &tex_view_create_info, nullptr, view.write())))
         return error(error_code::initialization, "Failed to iniitalize texture's image view");
@@ -30,7 +34,7 @@ error_code texture::init()
         .mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR,
         .anisotropyEnable = VK_TRUE,
         .maxAnisotropy = 8.0f,
-        .maxLod = static_cast<float>(metadata.mip_levels)
+        .maxLod = static_cast<float>(metadata.mip_levels())
     };
     if (LEGACY_FAILED(vkCreateSampler(vk_context::get().device, &sampler_create_info, nullptr, sampler.write())))
         return error(error_code::initialization, "Failed to create texture sampler");

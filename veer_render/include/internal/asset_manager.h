@@ -2,43 +2,48 @@
 
 #include "assets.h"
 
+#include <veer_core/chunks.h>
+
+#include <spiel/utils.h>
+
+#include <array>
 #include <string>
+#include <mutex>
 #include <vector>
 
 namespace ve
 {
 struct asset_manager
 {
-    VEER_DECLARE_NO_COPY(asset_manager);
+    _VEER_SINGLETON(asset_manager);
 
-    error_code init() noexcept { return error_code::success; }
+    error_code init() noexcept
+    {
+        // TODO: load default assets
+        return error_code::success;
+    }
+
     ~asset_manager() = default;
 
-    template<class asset_t>
-    void unload_back(std::vector<asset_t>& asset_vec, size_t n=std::numeric_limits<size_t>::max()) noexcept
+    void clear()
     {
-        if (n >= asset_vec.size())
-        {
-            for (auto& asset : asset_vec)
-                asset.destroy();
-            asset_vec.clear();
-            return;
-        }
-        size_t i = asset_vec.size();
-        while (n-- > 0)
-        {
-            asset_vec[--i].destroy();
-            asset_vec.pop_back();
-        }
+        m_meshes.clear();
+        m_textures.clear();
     }
     
     asset_load_return_t load_gltf_file(const std::string&);
     asset_load_return_t load_ktx2_file(const std::string&);
 
-    std::vector<ve::mesh> meshes{};
-    std::vector<ve::texture> textures{};
+    ve::mesh& mesh(size_t i) noexcept;
+    ve::texture& texture(size_t) noexcept;
 
-    _VEER_SINGLETON(asset_manager);
+    void update_asset_indices();
+
+private:
+    chunks<ve::mesh> m_meshes;
+    chunks<ve::texture> m_textures;
+    alignas(spl::cache_line_size) std::mutex m_mesh_mutex;
+    alignas(spl::cache_line_size) std::mutex m_texture_mutex;
 };
 
 }

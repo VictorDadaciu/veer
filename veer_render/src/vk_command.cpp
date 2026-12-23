@@ -141,8 +141,9 @@ error_code vk_command_buffer::end()
     return error_code::success;
 }
 
-error_code vk_command_buffer::submit(vk_weak_ptr<VkQueue> queue, vk_weak_ptr<VkFence> fence)
+error_code vk_command_buffer::submit(const vk_queue& queue, vk_weak_ptr<VkFence> fence)
 {
+    std::unique_lock<std::recursive_mutex> lock(queue.mutex);
     VkCommandBufferSubmitInfo cmd_buffer_submit_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
         .commandBuffer = vk
@@ -155,8 +156,9 @@ error_code vk_command_buffer::submit(vk_weak_ptr<VkQueue> queue, vk_weak_ptr<VkF
     return submit(queue, submit_info, fence);
 }
 
-error_code vk_command_buffer::submit(vk_weak_ptr<VkQueue> queue, const VkSubmitInfo2& info, vk_weak_ptr<VkFence> fence)
+error_code vk_command_buffer::submit(const vk_queue& queue, const VkSubmitInfo2& info, vk_weak_ptr<VkFence> fence)
 {
+    std::unique_lock<std::recursive_mutex> lock(queue.mutex);
     if (LEGACY_FAILED(vkQueueSubmit2(queue, 1, &info, fence)))
         return error(error_code::render_submit, "Failed to submit command buffer");
     return error_code::success;

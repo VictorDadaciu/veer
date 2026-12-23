@@ -40,6 +40,8 @@ void warn(const std::string&);
 void error(const std::string&);
 [[nodiscard]] error_code error(error_code, const std::string&);
 
+// TODO: make better
+
 #ifndef VEER_DONT_USE_FORMAT
 template<typename... args_t>
 inline void debug(std::string_view format_string, args_t&&... args)

@@ -15,15 +15,8 @@
 
 namespace ve
 {
-template<typename T>
-concept Trivial =
-    std::is_trivially_default_constructible_v<T> &&
-    std::is_trivially_copy_constructible_v<T> &&
-    std::is_trivially_move_constructible_v<T> &&
-    std::is_trivially_destructible_v<T>;
-
 template<Trivial T>
-struct uniform_buffer : public persistently_mapped_buffer
+struct static_storage_buffer : public persistently_mapped_buffer
 {
     error_code init(size_t capacity=1024)
     {

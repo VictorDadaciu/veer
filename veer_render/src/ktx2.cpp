@@ -1,6 +1,6 @@
 #include "internal/ktx2.h"
 
-#include "staging_buffer.h"
+#include "staging_buffer_async.h"
 #include "vk_command.h"
 #include "vk_context.h"
 
@@ -26,7 +26,12 @@ error_code ktx2_texture_wrapper::initialize_texture(ve::texture& new_tex)
     new_tex.metadata.height = m_ktx->baseHeight;
     new_tex.metadata.size = m_ktx->dataSize;
     new_tex.metadata.format = ktxTexture2_GetVkFormat(m_ktx);
-    new_tex.metadata.mip_levels = m_ktx->numLevels;
+
+    auto& mip_offsets = new_tex.metadata.mip_offsets;
+    mip_offsets.resize(m_ktx->numLevels);
+    for (uint8_t i = 0; i < mip_offsets.size(); ++i)
+        if (LEGACY_FAILED(ktxTexture2_GetImageOffset(m_ktx, i, 0, 0, &mip_offsets[i])))
+            return error(error_code::texture, "Failed to get image mipmap offset");
     
     VkImageCreateInfo tex_image_create_info{
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
@@ -37,7 +42,7 @@ error_code ktx2_texture_wrapper::initialize_texture(ve::texture& new_tex)
             .height = static_cast<uint32_t>(new_tex.metadata.height),
             .depth = 1
         },
-        .mipLevels = new_tex.metadata.mip_levels,
+        .mipLevels = new_tex.metadata.mip_levels(),
         .arrayLayers = 1,
         .samples = VK_SAMPLE_COUNT_1_BIT,
         .tiling = VK_IMAGE_TILING_OPTIMAL,
@@ -49,32 +54,9 @@ error_code ktx2_texture_wrapper::initialize_texture(ve::texture& new_tex)
     };
     if (LEGACY_FAILED(vmaCreateImage(vk_context::get().allocator, &tex_image_create_info, &tex_image_alloc_create_info, new_tex.write(), new_tex.allocation().write(), nullptr)))
         return error(error_code::allocation, "Failed to allocate texture");
-
-    auto& staging = staging_buffer::get();
-    staging.wait_until_finished_transfering();
-    SAFE_CALL(staging.resize_if_needed(m_ktx->dataSize));
-    staging.copy_to_mapped(reinterpret_cast<void*>(m_ktx->pData), m_ktx->dataSize);
     
-    std::vector<VkBufferImageCopy2> copy_regions{};
-    for (uint8_t i = 0; i < new_tex.metadata.mip_levels; ++i)
-    {
-        size_t mip_offset{};
-        if (LEGACY_FAILED(ktxTexture2_GetImageOffset(m_ktx, i, 0, 0, &mip_offset)))
-            return error(error_code::texture, "Failed to get image mipmap offset");
-        copy_regions.push_back({
-            .sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
-            .bufferOffset = mip_offset,
-            .imageSubresource{ .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = i, .layerCount = 1 },
-            .imageExtent{
-                .width = static_cast<uint32_t>(new_tex.metadata.width >> i),
-                .height = static_cast<uint32_t>(new_tex.metadata.height >> i),
-                .depth = 1
-            }
-        });
-    }
-    SAFE_CALL(staging.transfer_to_image(new_tex, copy_regions));
-
-    return new_tex.init();
+    SAFE_CALL(new_tex.init());
+    return staging_buffer_async::get().transfer_to(reinterpret_cast<std::byte*>(m_ktx->pData), m_ktx->dataSize, new_tex);
 }
 
 ktx2_texture_wrapper::~ktx2_texture_wrapper()

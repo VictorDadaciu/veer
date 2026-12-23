@@ -38,6 +38,13 @@ struct offset_span
     size_t offset{};
     size_t size{};
 };
+
+template<typename T>
+concept Trivial =
+    std::is_trivially_default_constructible_v<T> &&
+    std::is_trivially_copy_constructible_v<T> &&
+    std::is_trivially_move_constructible_v<T> &&
+    std::is_trivially_destructible_v<T>;
 }
 
 #define VEER_DECLARE_NO_COPY_NO_MOVE(x) \

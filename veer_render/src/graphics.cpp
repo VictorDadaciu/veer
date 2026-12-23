@@ -1,6 +1,6 @@
 #include "graphics.h"
 
-#include "staging_buffer.h"
+#include "staging_buffer_async.h"
 #include "shader.h"
 #include "vk_context.h"
 #include "window.h"
@@ -24,7 +24,7 @@ error_code init()
     SAFE_JUST_INIT(vk_context::get());
     SAFE_JUST_INIT(render_data::get());
     SAFE_JUST_INIT(asset_manager::get());
-    SAFE_JUST_INIT(staging_buffer::get(), 1024);
+    SAFE_JUST_INIT(staging_buffer_async::get(), 1024);
     SAFE_JUST_INIT(input_manager::get());
     return error_code::success;
 }
@@ -39,6 +39,7 @@ expect<vk_command_buffer> prepare_next_frame(window& win)
     win.swapchain.acquire_next(frame.image_acquired_semaphore);
 
     render_data::get().reset();
+    asset_manager::get().update_asset_indices();
     // TODO: separate here
 
     auto& link = win.swapchain.current_link();
@@ -204,6 +205,7 @@ error_code end_draw(window& win, vk_command_buffer& cb)
 
 void advance_frame() noexcept
 {
+    staging_buffer_async::get().flush();
     auto& ctx = vk_context::get();
     ctx.current_frame_index = (ctx.current_frame_index + 1) % vk::frames_in_flight;
     auto& gc = game_clock::get();
@@ -216,7 +218,7 @@ void destroy()
     trace("Destroying all shader-related resources...");
     shader::destroy_all();
     trace("Destroying staging buffer...");
-    staging_buffer::get().destroy();
+    staging_buffer_async::get().destroy();
     trace("Destroying all assets...");
     assets::unload_all();
     trace("Destroying render data...");

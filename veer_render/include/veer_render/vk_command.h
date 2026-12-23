@@ -5,6 +5,7 @@
 #include "vk_pipeline.h"
 #include "vk_sync.h"
 #include "vk_ptr.h"
+#include "vk_queue.h"
 
 #include <veer_core/error_code.h>
 #include <veer_core/utils.h>
@@ -22,8 +23,8 @@ struct vk_command_buffer : public vk_weak_ptr<VkCommandBuffer>
 
     error_code begin(bool=true);
 
-    error_code submit(vk_weak_ptr<VkQueue>, vk_weak_ptr<VkFence> = nullptr);
-    error_code submit(vk_weak_ptr<VkQueue>, const VkSubmitInfo2&, vk_weak_ptr<VkFence> = nullptr);
+    error_code submit(const vk_queue&, vk_weak_ptr<VkFence> = nullptr);
+    error_code submit(const vk_queue&, const VkSubmitInfo2&, vk_weak_ptr<VkFence> = nullptr);
 
     void copy_buffer(const vk_buffer&, const vk_buffer&, size_t);
     void copy_buffer(const vk_buffer& source, const vk_buffer& target) { copy_buffer(source, target, target.size); }
