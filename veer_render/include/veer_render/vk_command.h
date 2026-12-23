@@ -25,6 +25,7 @@ struct vk_command_buffer : public vk_weak_ptr<VkCommandBuffer>
 
     error_code submit(const vk_queue&, vk_weak_ptr<VkFence> = nullptr);
     error_code submit(const vk_queue&, const VkSubmitInfo2&, vk_weak_ptr<VkFence> = nullptr);
+    error_code present(const vk_queue&, const VkPresentInfoKHR&);
 
     void copy_buffer(const vk_buffer&, const vk_buffer&, size_t);
     void copy_buffer(const vk_buffer& source, const vk_buffer& target) { copy_buffer(source, target, target.size); }

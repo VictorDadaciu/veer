@@ -164,6 +164,14 @@ error_code vk_command_buffer::submit(const vk_queue& queue, const VkSubmitInfo2&
     return error_code::success;
 }
 
+error_code vk_command_buffer::present(const vk_queue& queue, const VkPresentInfoKHR& info)
+{
+    std::unique_lock<std::recursive_mutex> lock(queue.mutex);
+    if (LEGACY_FAILED(vkQueuePresentKHR(queue, &info)))
+        return error(error_code::render_submit, "Failed to present command to render target");
+    return error_code::success;
+}
+
 void vk_command_buffer::copy_buffer(const vk_buffer& source, const vk_buffer& target, size_t size)
 {
     VkBufferCopy2 region{

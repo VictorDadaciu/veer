@@ -29,8 +29,7 @@ using asset_load_return_t = expect<std::vector<asset_load_metadata>>;
 
 namespace ve::assets
 {
-[[nodiscard]]
-asset_load_return_t load(const std::string&);
+[[nodiscard]] asset_load_return_t async_load(const std::string&);
 
 mesh& mesh(size_t) noexcept;
 texture& texture(size_t) noexcept;

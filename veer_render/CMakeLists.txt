@@ -31,7 +31,6 @@ set(VEER_RENDER_HEADERS
     include/veer_render/mesh.h
     include/veer_render/render_data.h
     include/veer_render/shader.h
-    include/veer_render/staging_buffer_async.h
     include/veer_render/texture.h
     include/veer_render/timing.h
     include/veer_render/static_storage_buffer.h
@@ -52,6 +51,7 @@ set(VEER_RENDER_HEADERS
     include/internal/gltf.h
     include/internal/input_manager.h
     include/internal/ktx2.h
+    include/internal/staging_buffer_async.h
 )
 
 add_library(veer_render STATIC

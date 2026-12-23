@@ -8,7 +8,6 @@
 #include <veer_render/mesh.h>
 #include <veer_render/graphics.h>
 #include <veer_render/shader.h>
-#include <veer_render/staging_buffer_async.h>
 #include <veer_render/texture.h>
 #include <veer_render/timing.h>
 #include <veer_render/window.h>
@@ -48,7 +47,7 @@ void load_shaders()
 
 uint32_t load_asset(const std::string& path)
 {
-    auto res = ve::assets::load(path);
+    auto res = ve::assets::async_load(path);
     if (!res)
         return std::numeric_limits<uint32_t>::max();
     return static_cast<uint32_t>((*res)[0].index);
@@ -62,7 +61,6 @@ void initialize_objects()
     load_asset(PREFIX "tests/assets/cone.glb");
 
     load_asset(PREFIX "tests/assets/bowl2.ktx2");
-
     load_asset(PREFIX "tests/assets/box.glb");
     load_asset(PREFIX "tests/assets/bench.glb");
     load_asset(PREFIX "tests/assets/bowl2.gltf");

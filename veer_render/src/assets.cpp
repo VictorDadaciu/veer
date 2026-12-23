@@ -1,6 +1,6 @@
 #include "assets.h"
 
-#include "staging_buffer_async.h"
+#include "internal/staging_buffer_async.h"
 #include "vk_context.h"
 
 #include "internal/asset_manager.h"
@@ -14,7 +14,7 @@
 
 namespace ve::assets
 {
-asset_load_return_t load(const std::string& path)
+asset_load_return_t async_load(const std::string& path)
 {
     if (!file::exists(path))
         return std::unexpected(error(error_code::file_not_exists, "Asset file \"{}\" doesn't exist", path));

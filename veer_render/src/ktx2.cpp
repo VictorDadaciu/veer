@@ -1,6 +1,6 @@
 #include "internal/ktx2.h"
 
-#include "staging_buffer_async.h"
+#include "internal/staging_buffer_async.h"
 #include "vk_command.h"
 #include "vk_context.h"
 
