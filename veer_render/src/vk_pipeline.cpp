@@ -156,6 +156,7 @@ error_code vk_pipeline::init(const vk_shader_module& module)
     };
     VkPipelineRasterizationStateCreateInfo rasterization_state{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+        .cullMode = VK_CULL_MODE_FRONT_BIT,
         .lineWidth = 1.0f
     };
     VkPipelineMultisampleStateCreateInfo multisample_state{

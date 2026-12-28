@@ -4,6 +4,7 @@
 
 #include <veer_render/assets.h>
 #include <veer_render/camera.h>
+#include <veer_render/draw.h>
 #include <veer_render/inputs.h>
 #include <veer_render/mesh.h>
 #include <veer_render/graphics.h>
@@ -15,18 +16,20 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-#include <thread>
-
 #if 0
 #define PREFIX "../../../"
 #else
 #define PREFIX ""
 #endif
 
-struct object
+struct [[=ve::labels::casts_shadows(), =ve::labels::receives_shadows()]]
+object
 {
+    [[=ve::props::position3()]]
     glm::vec3 pos;
+
     [[=spl::rename("rots")]]
+    [[=ve::props::rotation3()]]
     glm::vec3 rot;
 
     [[=spl::rename("texes")]]
@@ -37,7 +40,19 @@ struct object
     uint32_t shader;
 };
 
+struct [[=ve::labels::receives_shadows()]]
+terrain_patch
+{
+    [[=ve::props::position3()]]
+    glm::vec3 pos;
+
+    [[=spl::rename("scales")]]
+    [[=ve::props::scale3()]]
+    glm::vec3 scale;
+};
+
 static spl::table<object> objects;
+static spl::table<terrain_patch> terrain_patches;
 
 void load_shaders()
 {
@@ -57,21 +72,34 @@ void initialize_objects()
 {
     load_shaders();
     // TODO: export with +z forward
+    load_asset(PREFIX "tests/assets/basic.ktx2");
     load_asset(PREFIX "tests/assets/dog.ktx2");
-    load_asset(PREFIX "tests/assets/cone.glb");
-
     load_asset(PREFIX "tests/assets/bowl2.ktx2");
+
+    load_asset(PREFIX "tests/assets/plane.glb");
+    load_asset(PREFIX "tests/assets/cone.glb");
     load_asset(PREFIX "tests/assets/box.glb");
     load_asset(PREFIX "tests/assets/bench.glb");
     load_asset(PREFIX "tests/assets/bowl2.gltf");
     for (int i = 0; i < 16; ++i)
+    {
+        glm::vec3 grid = glm::vec3(i / 4, 0, i % 4);
         objects.push_back({
-            .pos = glm::vec3(4 * (i / 4), 0, 4 * (i % 4)),
+            .pos = 4.f * grid,
             .rot = ve::constants<glm::vec3>::origin,
-            .tex = 1,
-            .mesh = 3,
+            .tex = 2,
+            .mesh = 4,
             .shader = 1
         });
+    }
+    for (int i = 0; i < 64; ++i)
+    {
+        glm::vec3 grid = glm::vec3(i / 8, 0, i % 8);
+        terrain_patches.push_back({
+            .pos = 10.f * grid,
+            .scale = glm::vec3(5.f)
+        });
+    }
 }
 
 void run_gfx()
@@ -81,10 +109,11 @@ void run_gfx()
     ve::window win;
     auto _ = win.open("Arena");
     initialize_objects();
-    auto cam = ve::simple_fps_camera(win.aspect_ratio()).translate_to(10.f * ve::constants<glm::vec3>::backward);
+    auto cam = ve::simple_fps_camera(win.aspect_ratio()).translate_to(10.f * ve::constants<glm::vec3>::backward + ve::constants<glm::vec3>::up);
 
     size_t frames{};
     auto start_time = ve::time::now();
+    size_t max_objects{objects.count()};
     while (true)
     {
         ve::inputs::process();
@@ -113,19 +142,24 @@ void run_gfx()
         
         if (ve::inputs::just_pressed(ve::mouse_button::left))
         {
+            ve::trace("Adding new object");
             objects.push_back({
                 .pos = cam.pos + cam.forward() * 5.f,
                 .rot = ve::constants<glm::vec3>::origin,
-                .tex = 1,
-                .mesh = 3,
+                .tex = 2,
+                .mesh = 4,
                 .shader = 1
             });
         }
 
-        // objects spin
-        float spin_speed = 0.25f * ve::time::dt();
-        for (glm::vec3& rot : objects.views.rots)
-            rot.y += spin_speed;
+        float spin_speed = 0.35f * ve::time::dt();
+        for (size_t i = 0zu; i < objects.count(); ++i)
+        {
+            objects.views.rots[i].y += spin_speed;
+            auto& y = objects.views.pos[i].y;
+            y += ve::time::dt();
+            if (y > 10.f) y = 0;
+        }
 
         auto cb = ve::gfx::prepare_next_frame(win);
         if (!cb)
@@ -135,7 +169,9 @@ void run_gfx()
         }
         ve::gfx::update_camera(cam.proj(), cam.view());
 
-        spl::apply<ve::gfx::draw>(objects, *cb);
+        spl::apply<ve::simple_draw>(objects, *cb);
+        spl::apply<ve::draw_terrain>(terrain_patches, *cb);
+        ve::render_data::get().commit();
 
         if (ve::failed(ve::gfx::end_draw(win, *cb)))
         {
@@ -144,12 +180,16 @@ void run_gfx()
         }
 
         ve::gfx::advance_frame();
-        // std::this_thread::sleep_for(std::chrono::seconds(1));
+        max_objects = std::max(objects.count() + terrain_patches.count(), max_objects);
         ++frames;
+
     }
+    auto frame_time = ve::time::duration(start_time, ve::time::now()) / frames;
     ve::trace("# frames: {}", frames);
-    ve::trace("Avg. frame time: {}", ve::time::duration(start_time, ve::time::now()) / frames);
-    ve::trace("Avg. fps: {}", frames / ve::time::duration(start_time, ve::time::now()));
+    ve::trace("Avg. frame time: {} us", 1'000'000.f * frame_time);
+    ve::trace("Avg. fps: {}", 1.f / frame_time);
+    ve::trace("Max rendered: {}", max_objects);
+    ve::trace("Frame time / max rendered: {} us", 1'000'000.f * (frame_time / max_objects));
     win.close();
     ve::gfx::destroy();
 }

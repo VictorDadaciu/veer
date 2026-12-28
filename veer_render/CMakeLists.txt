@@ -27,6 +27,7 @@ set(VEER_RENDER_SOURCES
 set(VEER_RENDER_HEADERS
     include/veer_render/assets.h
     include/veer_render/camera.h
+    include/veer_render/draw.h
     include/veer_render/graphics.h
     include/veer_render/mesh.h
     include/veer_render/render_data.h

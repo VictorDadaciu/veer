@@ -53,5 +53,5 @@ float4 main(VSOutput input)
     float specular = float(diffuse > 0.0) * pow(max(dot(N, H), 0.0), 16.0);
     // Sample from texture
     float3 color = textures[NonUniformResourceIndex(input.TexIndex)].Sample(input.UV).rgb;
-    return float4(color * (diffuse + specular + 0.05), 1.0);
+    return float4(color * (diffuse + 0.6 * specular + 0.05), 1.0);
 }
