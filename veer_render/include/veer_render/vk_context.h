@@ -45,7 +45,7 @@ struct vk_allocator : public vk_unique_ptr<VmaAllocator>
 
 struct vk_descriptor_set_layout : public vk_unique_ptr<VkDescriptorSetLayout>
 {
-    error_code init();
+    error_code init(size_t=1);
 };
 
 struct vk_descriptor_pool : public vk_unique_ptr<VkDescriptorPool>
@@ -65,7 +65,9 @@ struct vk_frame_context
 
     vk_command_pool pool{};
     // TODO: command buffers will need to be somewhere else, but will do for now
-    vk_command_buffer command_buffer{};
+    vk_command_buffer shadow_pass_cb{};
+    vk_command_buffer main_shadow_cb{};
+    vk_command_buffer main_lit_cb{};
     vk_fence render_start_fence{};
     vk_semaphore image_acquired_semaphore{};
 };

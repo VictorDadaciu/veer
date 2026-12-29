@@ -259,7 +259,7 @@ error_code vk_allocator::init()
     return error_code::success;
 }
 
-error_code vk_descriptor_set_layout::init()
+error_code vk_descriptor_set_layout::init(size_t max_descriptors)
 {
     VkDescriptorBindingFlags desc_variable_flag{ VK_DESCRIPTOR_BINDING_VARIABLE_DESCRIPTOR_COUNT_BIT };
     VkDescriptorSetLayoutBindingFlagsCreateInfo desc_binding_flags{
@@ -269,7 +269,7 @@ error_code vk_descriptor_set_layout::init()
     };
     VkDescriptorSetLayoutBinding desc_layout_binding_tex{
         .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .descriptorCount = 1024,
+        .descriptorCount = static_cast<uint32_t>(max_descriptors),
         .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
     };
     VkDescriptorSetLayoutCreateInfo desc_layout_tex_create_info{
@@ -304,7 +304,7 @@ error_code vk_descriptor_pool::init(size_t max_descriptors)
 
 expect<vk_weak_ptr<VkDescriptorSet>> vk_descriptor_pool::allocate_descriptor_set(vk_weak_ptr<VkDescriptorSetLayout> layout)
 {
-    uint32_t variable_desc_count = 1024;
+    uint32_t variable_desc_count = 1025;
     VkDescriptorSetVariableDescriptorCountAllocateInfo variable_desc_count_alloc_info{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_ALLOCATE_INFO,
         .descriptorSetCount = 1,
@@ -348,7 +348,9 @@ expect<std::vector<vk_weak_ptr<VkDescriptorSet>>> vk_descriptor_pool::allocate_d
 error_code vk_frame_context::init()
 {
     SAFE_JUST_INIT(pool);
-    SAFE_CALL_HANDLE_EXPECTED_MOVE(command_buffer, pool.allocate_cmd_buffer());
+    SAFE_CALL_HANDLE_EXPECTED_MOVE(shadow_pass_cb, pool.allocate_cmd_buffer());
+    SAFE_CALL_HANDLE_EXPECTED_MOVE(main_shadow_cb, pool.allocate_cmd_buffer());
+    SAFE_CALL_HANDLE_EXPECTED_MOVE(main_lit_cb, pool.allocate_cmd_buffer());
     SAFE_JUST_INIT(image_acquired_semaphore);
     SAFE_JUST_INIT(render_start_fence);
     return error_code::success;
@@ -368,8 +370,8 @@ error_code vk_context::init()
     SAFE_JUST_INIT(queue);
     SAFE_JUST_INIT(device);
     SAFE_JUST_INIT(allocator);
-    SAFE_JUST_INIT(desc_pool, 1024);
-    SAFE_JUST_INIT(texture_array_desc_set_layout);
+    SAFE_JUST_INIT(desc_pool, 1025); // 1024 + shadow map, if this is changed change the shadow map index to point to last (don't forget basic.slang)
+    SAFE_JUST_INIT(texture_array_desc_set_layout, 1025);
     SAFE_CALL_HANDLE_EXPECTED(texture_array_desc_set, desc_pool.allocate_descriptor_set(texture_array_desc_set_layout));
     for (auto& frame : frames)
         SAFE_JUST_INIT(frame);

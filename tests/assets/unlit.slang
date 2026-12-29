@@ -1,11 +1,5 @@
-struct VSInput
-{
-    float3 Pos;
-    float3 Normal;
-    float2 UV;
-};
-
-Sampler2D textures[];
+module unlit;
+import basic;
 
 struct VSOutput
 {
@@ -15,16 +9,13 @@ struct VSOutput
 };
 
 [shader("vertex")]
-VSOutput main(VSInput input, uniform float4x4 *cam, uniform float4x4 *model, uniform uint *texID)
+VSOutput main(VSInput input, uniform CameraData *cam, uniform InstanceData *instance)
 {
-    float4x4 proj = cam[0];
-    float4x4 view = cam[1];
-
     VSOutput output;
-    output.Pos = mul(proj, mul(view, mul(*model, float4(input.Pos, 1.0))));
+    output.Pos = mul(cam->proj, mul(cam->view, mul(instance->model, float4(input.Pos, 1.0))));
     output.UV = input.UV;
 
-    output.TexIndex = *texID;
+    output.TexIndex = instance->albedo;
     return output;
 }
 

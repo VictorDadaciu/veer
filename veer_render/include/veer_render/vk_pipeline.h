@@ -7,6 +7,7 @@
 
 #include <array>
 #include <string>
+#include <vector>
 
 namespace ve
 {
@@ -22,8 +23,8 @@ struct vk_shader_module : public vk_unique_ptr<VkShaderModule>
 
 struct vk_pipeline : vk_unique_ptr<VkPipeline>
 {
-    error_code init(const std::string&);
-    error_code init(const vk_shader_module&);
+    error_code init(const std::string&, VkShaderStageFlags);
+    error_code init(const vk_shader_module&, VkShaderStageFlags);
     
     void destroy();
 

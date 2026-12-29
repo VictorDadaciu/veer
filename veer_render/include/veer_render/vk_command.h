@@ -48,7 +48,7 @@ struct vk_command_buffer : public vk_weak_ptr<VkCommandBuffer>
     }
 
     void bind_mesh(const mesh&);
-    void draw_mesh(const mesh&, size_t=0zu);
+    void draw_mesh(const mesh&, size_t=1zu);
 
     void end_render();
 

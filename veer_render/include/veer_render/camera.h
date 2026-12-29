@@ -2,6 +2,8 @@
 
 #include <veer_core/math_utils.h>
 
+#include <vulkan/vulkan.h>
+
 #include <glm/glm.hpp>
 
 namespace ve
@@ -31,6 +33,9 @@ struct simple_fps_camera
     simple_fps_camera& rotate_by(const glm::vec2&);
     simple_fps_camera& rotate_to(const glm::vec2&);
 
+    VkDeviceAddress address() const noexcept { return m_address; };
+    void commit();
+
     [[nodiscard]] glm::vec3 forward() const;
     [[nodiscard]] glm::vec3 backward() const;
     [[nodiscard]] glm::vec3 right() const;
@@ -48,5 +53,6 @@ protected:
     glm::mat4 rot_mat;
     glm::mat4 view_mat;
     glm::mat4 proj_mat;
+    VkDeviceAddress m_address;
 };
 }

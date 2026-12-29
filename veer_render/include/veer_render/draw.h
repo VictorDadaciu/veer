@@ -1,8 +1,10 @@
 #pragma once
 
 #include "assets.h"
+#include "camera.h"
 #include "render_data.h"
 #include "shader.h"
+#include "window.h"
 #include "vk_command.h"
 
 #include <veer_core/math_utils.h>
@@ -26,6 +28,10 @@ namespace labels
     SPIEL_DEFINE_LABEL(casts_shadows);
     SPIEL_DEFINE_LABEL(receives_shadows);
 }
+
+vk_command_buffer& get_main_lit_cb(const window&);
+vk_command_buffer& get_main_shadow_cb(const window&);
+vk_command_buffer& get_shadow_pass_cb(const window&);
 
 template <spl::Table T>
 glm::mat4 get_transform(T& table, size_t i) noexcept
@@ -56,68 +62,88 @@ glm::mat4 get_transform(T& table, size_t i) noexcept
 
 SYSTEM simple_draw
 {
-    void PROCESS(spl::Table auto& table, vk_command_buffer& cb)
+    void PROCESS(spl::Table auto& table, const window& win, const simple_fps_camera& cam)
     {
-        uint32_t last_mesh_id = std::numeric_limits<size_t>::max();
-        ve::mesh* last_mesh{};
-        uint32_t last_shader_id = std::numeric_limits<size_t>::max();
-        ve::vk_pipeline* last_shader{};
-
+        auto& cb = get_main_lit_cb(win);
         auto& data = ve::render_data::get();
+        auto& lit = shader::get(1);
+        cb.bind_pipeline(lit);
+        {
+            VkDeviceAddress address = cam.address();
+            cb.push_constants(lit.layout, VK_SHADER_STAGE_VERTEX_BIT, &address);
+        }
         for (size_t i = 0zu; i < table.count(); ++i)
         {
-            auto c_shader = table.views.shaders[i];
-            if (c_shader != last_shader_id)
+            auto& mesh = assets::mesh(table.views.meshes[i]);
+            cb.bind_mesh(mesh);
             {
-                last_shader_id = c_shader;
-                last_shader = &ve::shader::get(last_shader_id);
-                cb.bind_pipeline(*last_shader);
-                VkDeviceAddress address = data.mat_address();
-                cb.push_constants(last_shader->layout, VK_SHADER_STAGE_VERTEX_BIT, &address);
+                VkDeviceAddress address = data.add({
+                    .transform = get_transform(table, i),
+                    .albedo = table.views.texes[i]
+                });
+                cb.push_constants(lit.layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
             }
-            auto c_mesh = table.views.meshes[i];
-            if (c_mesh != last_mesh_id)
-            {
-                last_mesh_id = c_mesh;
-                last_mesh = &assets::mesh(last_mesh_id);
-                cb.bind_mesh(*last_mesh);
-            }
-            {
-                VkDeviceAddress address = data.add_mat(get_transform(table, i));
-                cb.push_constants(last_shader->layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
-            }
-            auto c_tex = table.views.texes[i];
-            {
-                VkDeviceAddress address = data.add_tex(c_tex);
-                cb.push_constants(last_shader->layout, VK_SHADER_STAGE_VERTEX_BIT, &address, 2 * sizeof(VkDeviceAddress));
-            }
-            cb.draw_mesh(*last_mesh);
+            cb.draw_mesh(mesh);
         }
     }
 };
 
-SYSTEM draw_terrain
+SYSTEM [[=spl::needs<labels::casts_shadows>, =spl::rejects<labels::receives_shadows>]]
+draw_blockers
 {
-    void PROCESS(spl::Table auto& table, vk_command_buffer& cb)
+    void PROCESS(spl::Table auto& table, const window& win, const simple_fps_camera& cam)
     {
-        const auto& mesh = assets::mesh(0);
-        cb.bind_mesh(mesh);
-        const auto& terrain_shader = shader::get(1);
-        cb.bind_pipeline(terrain_shader);
-        auto& data = ve::render_data::get();
+        auto& shadow_pass_cb = get_shadow_pass_cb(win);
+        auto& lit_cb = get_main_lit_cb(win);
+
         {
-            VkDeviceAddress address = data.mat_address();
-            cb.push_constants(terrain_shader.layout, VK_SHADER_STAGE_VERTEX_BIT, &address);
-        }
-        {
-            VkDeviceAddress address = data.add_tex(0);
-            cb.push_constants(terrain_shader.layout, VK_SHADER_STAGE_VERTEX_BIT, &address, 2 * sizeof(VkDeviceAddress));
+            auto cam_address = cam.address();
+            lit_cb.push_constants(shader::get(3).layout, VK_SHADER_STAGE_VERTEX_BIT, &cam_address);
         }
         for (size_t i = 0zu; i < table.count(); ++i)
         {
-            VkDeviceAddress address = data.add_mat(get_transform(table, i));
-            cb.push_constants(terrain_shader.layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
-            cb.draw_mesh(mesh);
+            {
+                VkDeviceAddress address = render_data::get().add({
+                    .transform = get_transform(table, i),
+                    .albedo = table.views.texes[i]
+                });
+                shadow_pass_cb.push_constants(shader::get(2).layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
+                lit_cb.push_constants(shader::get(1).layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
+            }
+
+            auto& mesh = assets::mesh(table.views.meshes[i]);
+            shadow_pass_cb.bind_mesh(mesh);
+            lit_cb.bind_mesh(mesh);
+
+            shadow_pass_cb.draw_mesh(mesh);
+            lit_cb.draw_mesh(mesh);
+        }
+    }
+};
+
+SYSTEM [[=spl::needs<labels::receives_shadows>, =spl::rejects<labels::casts_shadows>]]
+draw_terrain
+{
+    void PROCESS(spl::Table auto& table, const window& win, const simple_fps_camera& cam)
+    {
+        auto& main_lit_cb = get_main_shadow_cb(win);
+        auto& mesh = assets::mesh(0);
+        main_lit_cb.bind_mesh(mesh);
+
+        {
+            auto cam_address = cam.address();
+            main_lit_cb.push_constants(shader::get(1).layout, VK_SHADER_STAGE_VERTEX_BIT, &cam_address);
+        }
+        for (size_t i = 0zu; i < table.count(); ++i)
+        {
+            {
+                VkDeviceAddress address = render_data::get().add({
+                    .transform = get_transform(table, i),
+                    .albedo = 0
+                });
+                main_lit_cb.push_constants(shader::get(1).layout, VK_SHADER_STAGE_VERTEX_BIT, &address, sizeof(VkDeviceAddress));
+            }
+            main_lit_cb.draw_mesh(mesh);
         }
     }
 };

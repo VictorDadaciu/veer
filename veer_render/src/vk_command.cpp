@@ -115,17 +115,17 @@ void vk_command_buffer::bind_mesh(const mesh& m)
     }
 }
 
-void vk_command_buffer::draw_mesh(const mesh& m, size_t instance_id)
+void vk_command_buffer::draw_mesh(const mesh& m, size_t instances)
 {
     const auto& primitive = m.primitives[0];
     if (primitive.is_indexed())
     {
         auto& index_view = primitive.index_attribute_view;
-        vkCmdDrawIndexed(vk, index_view.element_count, 1, 0, 0, instance_id);
+        vkCmdDrawIndexed(vk, index_view.element_count, instances, 0, 0, 0);
     }
     else
     {
-        vkCmdDraw(vk, primitive.vertex_count, 1, 0, instance_id);
+        vkCmdDraw(vk, primitive.vertex_count, instances, 0, 0);
     }
 }
 

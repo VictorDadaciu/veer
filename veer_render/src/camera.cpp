@@ -1,5 +1,7 @@
 #include "camera.h"
 
+#include "render_data.h"
+
 #include <veer_core/log.h>
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -90,5 +92,13 @@ glm::vec3 simple_fps_camera::up() const
 glm::vec3 simple_fps_camera::down() const
 {
     return -up();
+}
+
+void simple_fps_camera::commit()
+{
+    m_address = render_data::get().add({
+        .proj = proj_mat,
+        .view = view_mat,
+    });
 }
 }

@@ -3,11 +3,13 @@ cmake_minimum_required(VERSION 3.21..4.4)
 set(VEER_RENDER_SOURCES
     src/assets.cpp
     src/camera.cpp
+    src/draw.cpp
     src/graphics.cpp
     src/inputs.cpp
     src/mesh.cpp
     src/render_data.cpp
     src/shader.cpp
+    src/shadow_map.cpp
     src/staging_buffer_async.cpp
     src/texture.cpp
     src/timing.cpp
@@ -34,6 +36,7 @@ set(VEER_RENDER_HEADERS
     include/veer_render/shader.h
     include/veer_render/texture.h
     include/veer_render/timing.h
+    include/veer_render/shadow_map.h
     include/veer_render/static_storage_buffer.h
     include/veer_render/vk_buffer.h
     include/veer_render/vk_command.h

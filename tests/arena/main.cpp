@@ -22,7 +22,7 @@
 #define PREFIX ""
 #endif
 
-struct [[=ve::labels::casts_shadows(), =ve::labels::receives_shadows()]]
+struct [[=ve::labels::casts_shadows()]]
 object
 {
     [[=ve::props::position3()]]
@@ -36,8 +36,6 @@ object
     uint32_t tex;
     [[=spl::rename("meshes")]]
     uint32_t mesh;
-    [[=spl::rename("shaders")]]
-    uint32_t shader;
 };
 
 struct [[=ve::labels::receives_shadows()]]
@@ -58,6 +56,8 @@ void load_shaders()
 {
     auto _ = ve::shader::load(PREFIX "tests/assets/unlit.slang");
     auto _ = ve::shader::load(PREFIX "tests/assets/blinn_phong.slang");
+    auto _ = ve::shader::load(PREFIX "tests/assets/shadow_pass.slang");
+    auto _ = ve::shader::load(PREFIX "tests/assets/shadow_blinn_phong.slang");
 }
 
 uint32_t load_asset(const std::string& path)
@@ -81,15 +81,14 @@ void initialize_objects()
     load_asset(PREFIX "tests/assets/box.glb");
     load_asset(PREFIX "tests/assets/bench.glb");
     load_asset(PREFIX "tests/assets/bowl2.gltf");
-    for (int i = 0; i < 16; ++i)
+    for (int i = 0; i < 256; ++i)
     {
-        glm::vec3 grid = glm::vec3(i / 4, 0, i % 4);
+        glm::vec3 grid = glm::vec3(i / 16, 0, i % 16);
         objects.push_back({
             .pos = 4.f * grid,
             .rot = ve::constants<glm::vec3>::origin,
             .tex = 2,
-            .mesh = 4,
-            .shader = 1
+            .mesh = 4
         });
     }
     for (int i = 0; i < 64; ++i)
@@ -135,7 +134,7 @@ void run_gfx()
             if (x || y || z)
                 cam.translate_by(
                     ve::time::dt() *
-                    (7.5f + 10.f * ve::inputs::is_pressed(ve::keycode::left_shift)) *
+                    (10.f + 15.f * ve::inputs::is_pressed(ve::keycode::left_shift)) *
                     glm::normalize(glm::mat3(cam.right(), cam.up(), cam.forward()) * glm::vec3(x, y, z))
                 );
         }
@@ -147,33 +146,32 @@ void run_gfx()
                 .pos = cam.pos + cam.forward() * 5.f,
                 .rot = ve::constants<glm::vec3>::origin,
                 .tex = 2,
-                .mesh = 4,
-                .shader = 1
+                .mesh = 4
             });
         }
 
-        float spin_speed = 0.35f * ve::time::dt();
+        static float spin_speed = 0.35f;
+        static float move_speed = 0.5f;
         for (size_t i = 0zu; i < objects.count(); ++i)
         {
-            objects.views.rots[i].y += spin_speed;
+            objects.views.rots[i].x += spin_speed * ve::time::dt();
             auto& y = objects.views.pos[i].y;
-            y += ve::time::dt();
-            if (y > 10.f) y = 0;
+            y += move_speed * ve::time::dt();
+            if (std::abs(y - 5.f) > 5.f) move_speed = -move_speed;
         }
 
-        auto cb = ve::gfx::prepare_next_frame(win);
-        if (!cb)
+        if (ve::failed(ve::gfx::prepare_next_frame(win)))
         {
             ve::error("Failed to prepare next frame");
             break;
         }
-        ve::gfx::update_camera(cam.proj(), cam.view());
+        cam.commit();
 
-        spl::apply<ve::simple_draw>(objects, *cb);
-        spl::apply<ve::draw_terrain>(terrain_patches, *cb);
+        spl::apply<ve::draw_blockers>(objects, win, cam);
+        spl::apply<ve::draw_terrain>(terrain_patches, win, cam);
         ve::render_data::get().commit();
 
-        if (ve::failed(ve::gfx::end_draw(win, *cb)))
+        if (ve::failed(ve::gfx::end_draw(win)))
         {
             ve::error("Failed to end draw");
             break;

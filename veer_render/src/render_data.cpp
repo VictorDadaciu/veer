@@ -6,21 +6,22 @@ namespace ve
 {
 error_code detail::frame_data::init(size_t max_count)
 {
-    SAFE_JUST_INIT(matrices, max_count);
-    SAFE_JUST_INIT(tex_indices, max_count);
+    SAFE_JUST_INIT(instances, max_count);
+    SAFE_JUST_INIT(cameras, 2);
     return error_code::success;
 }
 
 void detail::frame_data::destroy()
 {
-    tex_indices.destroy();
-    matrices.destroy();
+    cameras.destroy();
+    instances.destroy();
 }
 
 error_code render_data::init(size_t max_count)
 {
     for (auto& frame : frames)
         SAFE_JUST_INIT(frame, max_count);
+    SAFE_JUST_INIT(shadow);
     return error_code::success;
 }
 
@@ -28,26 +29,17 @@ void render_data::destroy()
 {
     for (auto& frame : frames)
         frame.destroy();
+    shadow.destroy();
 }
 
-VkDeviceAddress render_data::mat_address() const noexcept
+VkDeviceAddress render_data::add(const instance_data& instance)
 {
-    return current().matrices.address();
+    return current().instances.push_back(instance);
 }
 
-VkDeviceAddress render_data::tex_address() const noexcept
+VkDeviceAddress render_data::add(const camera_data& camera)
 {
-    return current().tex_indices.address();
-}
-
-VkDeviceAddress render_data::add_mat(const glm::mat4& mat)
-{
-    return current().matrices.push_back(mat);
-}
-
-VkDeviceAddress render_data::add_tex(uint32_t tex)
-{
-    return current().tex_indices.push_back(tex);
+    return current().cameras.push_back(camera);
 }
 
 detail::frame_data& render_data::current() noexcept { return frames[vk_context::get().current_frame_index]; }
@@ -56,13 +48,13 @@ const detail::frame_data& render_data::current() const noexcept { return frames[
 
 void render_data::reset()
 {
-    current().matrices.clear();
-    current().tex_indices.clear();
+    current().instances.clear();
+    current().cameras.clear();
 }
 
 void render_data::commit()
 {
-    current().matrices.commit();
-    current().tex_indices.commit();
+    current().instances.commit();
+    current().cameras.commit();
 }
 }

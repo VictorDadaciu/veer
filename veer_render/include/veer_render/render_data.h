@@ -1,5 +1,6 @@
 #pragma once
 
+#include "shadow_map.h"
 #include "static_storage_buffer.h"
 
 #include <array>
@@ -8,6 +9,18 @@
 
 namespace ve
 {
+struct camera_data
+{
+    glm::mat4 proj;
+    glm::mat4 view;
+};
+
+struct instance_data
+{
+    glm::mat4 transform;
+    uint32_t albedo;
+};
+
 namespace detail
 {
     struct frame_data
@@ -15,8 +28,8 @@ namespace detail
         error_code init(size_t);
         void destroy();
         
-        static_storage_buffer<glm::mat4> matrices{};
-        static_storage_buffer<uint32_t> tex_indices{};
+        static_storage_buffer<camera_data> cameras{};
+        static_storage_buffer<instance_data> instances{};
     };
 }
 
@@ -28,14 +41,14 @@ public:
     error_code init(size_t = 1024zu);
     void destroy();
 
-    VkDeviceAddress mat_address() const noexcept;
-    VkDeviceAddress tex_address() const noexcept;
-    VkDeviceAddress add_mat(const glm::mat4&);
-    VkDeviceAddress add_tex(uint32_t);
+    VkDeviceAddress add(const camera_data&);
+    VkDeviceAddress add(const instance_data&);
 
     void reset();
     void commit();
     
+    shadow_map shadow;
+
 private:
     detail::frame_data& current() noexcept;
     const detail::frame_data& current() const noexcept;

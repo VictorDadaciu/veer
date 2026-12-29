@@ -25,19 +25,19 @@ error_code vk_shader_module::init(const std::string& code)
     return error_code::success;
 }
 
-error_code vk_pipeline::init(const std::string& code)
+error_code vk_pipeline::init(const std::string& code, VkShaderStageFlags stages)
 {
     vk_shader_module SAFE_INIT(module, code);
-    SAFE_CALL(init(module));
+    SAFE_CALL(init(module, stages));
     return error_code::success;
 }
 
-error_code vk_pipeline::init(const vk_shader_module& module)
+error_code vk_pipeline::init(const vk_shader_module& module, VkShaderStageFlags stages)
 {
     VkPushConstantRange ranges[] = {
         {
             .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-            .size = 3 * sizeof(VkDeviceAddress)
+            .size = 2 * sizeof(VkDeviceAddress)
         }
     };
 
@@ -104,21 +104,6 @@ error_code vk_pipeline::init(const vk_shader_module& module)
         .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
     };
 
-    const VkPipelineShaderStageCreateInfo shader_stages[]{
-        {
-            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_VERTEX_BIT,
-            .module = module,
-            .pName = "main"
-        },
-        {
-            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-            .module = module,
-            .pName = "main"
-        }
-    };
-
     VkPipelineViewportStateCreateInfo viewport_state{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
         .viewportCount = 1,
@@ -141,10 +126,13 @@ error_code vk_pipeline::init(const vk_shader_module& module)
     VkFormat color_format = VK_FORMAT_B8G8R8A8_SRGB;
     VkPipelineRenderingCreateInfo rendering_create_info{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-        .colorAttachmentCount = 1,
-        .pColorAttachmentFormats = &color_format, // swapchain image format
         .depthAttachmentFormat = VK_FORMAT_D32_SFLOAT_S8_UINT // swapchain depth format
     };
+    if (stages & VK_SHADER_STAGE_FRAGMENT_BIT)
+    {
+        rendering_create_info.colorAttachmentCount = 1;
+        rendering_create_info.pColorAttachmentFormats = &color_format; // swapchain image format
+    }
 
     VkPipelineColorBlendAttachmentState blend_attachment{
         .colorWriteMask = 0xF
@@ -156,18 +144,38 @@ error_code vk_pipeline::init(const vk_shader_module& module)
     };
     VkPipelineRasterizationStateCreateInfo rasterization_state{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-        .cullMode = VK_CULL_MODE_FRONT_BIT,
+        .cullMode = VK_CULL_MODE_BACK_BIT,
         .lineWidth = 1.0f
     };
+    if (stages & VK_SHADER_STAGE_FRAGMENT_BIT)
+        rasterization_state.cullMode = VK_CULL_MODE_FRONT_BIT;
+
     VkPipelineMultisampleStateCreateInfo multisample_state{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
         .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT
     };
+
+    std::vector<VkPipelineShaderStageCreateInfo> stage_infos;
+    if (stages & VK_SHADER_STAGE_VERTEX_BIT)
+        stage_infos.push_back({
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_VERTEX_BIT,
+            .module = module,
+            .pName = "main"
+        });
+    if (stages & VK_SHADER_STAGE_FRAGMENT_BIT)
+        stage_infos.push_back({
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .module = module,
+            .pName = "main"
+        });
+
     VkGraphicsPipelineCreateInfo pipeline_create_info{
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
         .pNext = &rendering_create_info,
-        .stageCount = 2,
-        .pStages = shader_stages,
+        .stageCount = static_cast<uint32_t>(stage_infos.size()),
+        .pStages = stage_infos.data(),
         .pVertexInputState = &vertex_input_state,
         .pInputAssemblyState = &input_assembly_state,
         .pViewportState = &viewport_state,
