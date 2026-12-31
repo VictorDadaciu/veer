@@ -22,8 +22,15 @@ set(VEER_RENDER_SOURCES
     src/vk_queue.cpp
     src/window.cpp
 
+    src/context.cpp
+    src/device.cpp
     src/gltf.cpp
+    src/image.cpp
+    src/instance.cpp
     src/ktx2.cpp
+    src/physical_device.cpp
+    src/queue.cpp
+    src/wrapper.cpp
 )
 
 set(VEER_RENDER_HEADERS
@@ -56,6 +63,15 @@ set(VEER_RENDER_HEADERS
     include/internal/input_manager.h
     include/internal/ktx2.h
     include/internal/staging_buffer_async.h
+
+    include/internal/vk/allocator.h
+    include/internal/vk/context.h
+    include/internal/vk/device.h
+    include/internal/vk/image.h
+    include/internal/vk/instance.h
+    include/internal/vk/physical_device.h
+    include/internal/vk/queue.h
+    include/internal/vk/wrapper.h
 )
 
 add_library(veer_render STATIC
