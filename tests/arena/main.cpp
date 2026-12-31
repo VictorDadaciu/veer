@@ -81,9 +81,11 @@ void initialize_objects()
     load_asset(PREFIX "tests/assets/box.glb");
     load_asset(PREFIX "tests/assets/bench.glb");
     load_asset(PREFIX "tests/assets/bowl2.gltf");
-    for (int i = 0; i < 256; ++i)
+    static constexpr size_t n = 16;
+    static constexpr size_t l = static_cast<size_t>(std::sqrt(n));
+    for (size_t i = 0; i < n; ++i)
     {
-        glm::vec3 grid = glm::vec3(i / 16, 0, i % 16);
+        glm::vec3 grid = glm::vec3(i / l, 0, i % l);
         objects.push_back({
             .pos = 4.f * grid,
             .rot = ve::constants<glm::vec3>::origin,
@@ -134,7 +136,7 @@ void run_gfx()
             if (x || y || z)
                 cam.translate_by(
                     ve::time::dt() *
-                    (10.f + 15.f * ve::inputs::is_pressed(ve::keycode::left_shift)) *
+                    (15.f + 15.f * ve::inputs::is_pressed(ve::keycode::left_shift)) *
                     glm::normalize(glm::mat3(cam.right(), cam.up(), cam.forward()) * glm::vec3(x, y, z))
                 );
         }

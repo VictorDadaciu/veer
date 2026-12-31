@@ -142,13 +142,12 @@ image_view_builder& image_view_builder::set_layers(uint8_t l) noexcept
 ve::expect<vk::image_view> image_view_builder::build()
 {
     assert(m_image && *m_image);
-    if (!m_format) m_format = m_image->format();
-
+    assert(m_aspects);
     VkImageViewCreateInfo view_ci{
         .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
         .image = *m_image,
         .viewType = m_type,
-        .format = m_format,
+        .format = m_format ? m_format : m_image->format(),
         .subresourceRange = {
             .aspectMask = m_aspects,
             .levelCount = m_mip_levels,

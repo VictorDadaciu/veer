@@ -165,16 +165,16 @@ protected:
 };
 }
 
-#define _VEER_COMMON_WRAPPER(vk_type, veer_type)                                                                \
-    veer_type(const veer_type&) = delete;                                                                       \
-    veer_type(veer_type&&) = default;                                                                           \
-    veer_type& operator=(const veer_type&) = delete;                                                            \
-    veer_type& operator=(veer_type&&) = default;                                                                \
-    operator vk_type() noexcept { return m_vk; }                                                                \
-    operator const vk_type() const noexcept { return m_vk; }                                                    \
-    vk_type operator*() noexcept { return m_vk; }                                                               \
-    const vk_type operator*() const noexcept  { return m_vk; }                                                  \
-    vk_type* operator&() noexcept { return &m_vk; }                                                             \
-    const vk_type* operator&() const noexcept { return &m_vk; }                                                 \
-    operator bool() const noexcept { return m_vk; }                                                             \
-    friend bool operator==(const veer_type& a, const veer_type& b) noexcept { return a.m_vk == b.m_vk; }
+#define _VEER_COMMON_WRAPPER(vk_type, veer_type)                                                                        \
+    veer_type(const vk::veer_type&) = delete;                                                                           \
+    veer_type(vk::veer_type&&) = default;                                                                               \
+    vk::veer_type& operator=(const veer_type&) = delete;                                                                \
+    vk::veer_type& operator=(veer_type&&) = default;                                                                    \
+    operator vk_type() noexcept { return m_vk; }                                                                        \
+    operator const vk_type() const noexcept { return m_vk; }                                                            \
+    vk_type operator*() noexcept { return m_vk; }                                                                       \
+    const vk_type operator*() const noexcept  { return m_vk; }                                                          \
+    vk_type* operator&() noexcept { return &m_vk; }                                                                     \
+    const vk_type* operator&() const noexcept { return &m_vk; }                                                         \
+    operator bool() const noexcept { return m_vk; }                                                                     \
+    friend bool operator==(const vk::veer_type& a, const vk::veer_type& b) noexcept { return a.m_vk == b.m_vk; }

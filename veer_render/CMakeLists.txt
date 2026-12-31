@@ -22,6 +22,7 @@ set(VEER_RENDER_SOURCES
     src/vk_queue.cpp
     src/window.cpp
 
+    src/buffer.cpp
     src/context.cpp
     src/device.cpp
     src/gltf.cpp
@@ -29,6 +30,7 @@ set(VEER_RENDER_SOURCES
     src/instance.cpp
     src/ktx2.cpp
     src/physical_device.cpp
+    src/sampler.cpp
     src/queue.cpp
     src/wrapper.cpp
 )
@@ -65,11 +67,13 @@ set(VEER_RENDER_HEADERS
     include/internal/staging_buffer_async.h
 
     include/internal/vk/allocator.h
+    include/internal/vk/buffer.h
     include/internal/vk/context.h
     include/internal/vk/device.h
     include/internal/vk/image.h
     include/internal/vk/instance.h
     include/internal/vk/physical_device.h
+    include/internal/vk/sampler.h
     include/internal/vk/queue.h
     include/internal/vk/wrapper.h
 )
